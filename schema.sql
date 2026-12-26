@@ -45,3 +45,11 @@ CREATE TABLE IF NOT EXISTS dependencies(child uuid REFERENCES jobs,parent uuid R
 CREATE INDEX IF NOT EXISTS blocked ON runs(job_id) WHERE state='blocked';
 CREATE INDEX IF NOT EXISTS expired ON events(seq) WHERE kind='expired';
 CREATE INDEX IF NOT EXISTS starts ON runs(started) WHERE started IS NOT NULL;
+
+CREATE TABLE IF NOT EXISTS shard_epochs(
+ shard int PRIMARY KEY CHECK (shard BETWEEN 0 AND 63),
+ epoch bigint NOT NULL DEFAULT 0, owner text NOT NULL DEFAULT ''
+);
+INSERT INTO shard_epochs(shard) SELECT generate_series(0,63) ON CONFLICT DO NOTHING;
+ALTER TABLE runs ADD COLUMN IF NOT EXISTS shard_epoch bigint NOT NULL DEFAULT 0;
+ALTER TABLE events ADD COLUMN IF NOT EXISTS reason text;

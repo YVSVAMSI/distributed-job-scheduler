@@ -21,7 +21,7 @@ func (s Store) renew(c Claim, start bool) error {
 	if start {
 		from = "leased"
 	}
-	r, e := s.Exec(`UPDATE runs SET state='running',started=coalesce(started,clock_timestamp()),lease_expiry=clock_timestamp()+$3*interval '1 ms' WHERE id=$1 AND fencing_token=$4 AND state=$2 AND lease_expiry>clock_timestamp()`, c.ID, from, s.lease.Milliseconds(), c.Token)
+	r, e := s.Exec(`UPDATE runs SET state='running',started=coalesce(started,clock_timestamp()),lease_expiry=clock_timestamp()+$3*interval '1 ms' WHERE id=$1 AND fencing_token=$4 AND state=$2 AND lease_expiry>clock_timestamp() AND EXISTS (SELECT 1 FROM shard_epochs e WHERE e.shard=runs.shard AND e.epoch=runs.shard_epoch FOR SHARE)`, c.ID, from, s.lease.Milliseconds(), c.Token)
 	if e != nil {
 		return e
 	}
@@ -45,21 +45,27 @@ func (s Store) report(c Claim, result *string) error {
 		return e
 	}
 	defer tx.Rollback()
-	var token int64
-	if e = tx.QueryRow("SELECT fencing_token FROM runs WHERE id=$1 FOR UPDATE", c.ID).Scan(&token); e != nil {
+	var token, oldEpoch, currentEpoch int64
+	if e = tx.QueryRow("SELECT r.fencing_token,r.shard_epoch,e.epoch FROM runs r JOIN shard_epochs e ON e.shard=r.shard WHERE r.id=$1 FOR UPDATE OF r FOR SHARE OF e", c.ID).Scan(&token, &oldEpoch, &currentEpoch); e != nil {
 		return e
 	}
 	var r sql.Result
 	if result == nil {
-		r, e = tx.Exec(retrySQL+`r.id=$1 AND r.fencing_token=$2 AND r.state='running' AND lease_expiry>clock_timestamp()`, c.ID, c.Token)
+		r, e = tx.Exec(retrySQL+`r.id=$1 AND r.fencing_token=$2 AND r.shard_epoch=$3 AND r.state='running' AND lease_expiry>clock_timestamp()`, c.ID, c.Token, currentEpoch)
 	} else {
-		r, e = tx.Exec(`UPDATE runs SET state='done',finished=clock_timestamp(),lease_expiry=NULL WHERE id=$1 AND fencing_token=$2 AND state='running' AND lease_expiry>clock_timestamp()`, c.ID, c.Token)
+		r, e = tx.Exec(`UPDATE runs SET state='done',finished=clock_timestamp(),lease_expiry=NULL WHERE id=$1 AND fencing_token=$2 AND shard_epoch=$3 AND state='running' AND lease_expiry>clock_timestamp()`, c.ID, c.Token, currentEpoch)
 	}
 	if e != nil {
 		return e
 	}
 	if n, _ := r.RowsAffected(); n == 0 {
-		_, e = tx.Exec("INSERT INTO events(run_id,kind,token,current_token) VALUES($1,'rejected',$2,$3)", c.ID, c.Token, token)
+		reason := "state_or_expiry"
+		if token != c.Token {
+			reason = "stale_run_token"
+		} else if oldEpoch != currentEpoch {
+			reason = "stale_shard_epoch"
+		}
+		_, e = tx.Exec("INSERT INTO events(run_id,kind,token,current_token,reason) VALUES($1,'rejected',$2,$3,$4)", c.ID, c.Token, token, reason)
 		if e != nil {
 			return e
 		}

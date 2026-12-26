@@ -103,7 +103,7 @@ func (s Store) dispatch(conn *grpc.ClientConn, c Claim) {
 }
 func (s Store) schedule(id string, limit int) {
 	client, session := register("scheduler", id)
-	go elect(client, session, id)
+	go s.elect(client, session, id)
 	go func() {
 		for ; ; time.Sleep(100 * time.Millisecond) {
 			if e := s.reap(); e != nil {
@@ -145,7 +145,7 @@ func (s Store) schedule(id string, limit int) {
 				continue
 			}
 			slots <- struct{}{}
-			c, e := s.take(r.shards)
+			c, e := s.claimOwned(r.grants)
 			if e != nil {
 				<-slots
 				if e != sql.ErrNoRows {

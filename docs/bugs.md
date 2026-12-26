@@ -23,3 +23,7 @@ A multi-platform image import failed with a missing content digest. Saving only 
 ## Stale failure reports returned success
 
 TestStaleFailure reproduced a nil error after another attempt reclaimed the run. The guarded update matched no rows. Both result paths now lock the run, inspect the affected count and commit a rejection event before returning sql.ErrNoRows.
+
+## A cached shard map outlived reassignment
+
+Run tokens protected results but a previous scheduler could still claim a pending run. The handoff tests hold the old map across a transfer. Epoch checks now fence claims and completion, and stale heartbeats cannot keep invalid work leased indefinitely.

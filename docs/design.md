@@ -41,3 +41,11 @@ The ready partial index excludes completed history. The lateral lookup still vis
 - PostgreSQL alone can safely coordinate claims. etcd adds a shared ownership view and leased membership to reduce redundant polling. This implementation uses etcd's session and election primitives to keep the earlier Raft KV project independent.
 - Execution may repeat after a crash. The unique effect key is the run ID and remains stable across attempts. An external sink must atomically deduplicate that key and enforce fencing where appropriate. A payment provider that cannot do this needs reconciliation. Resubmitting HTTP POST also creates a new job.
 - Liveness assumes storage survives, coordination recovers, workers have capacity and the attempt budget lasts. The lab uses one PostgreSQL server and one etcd member. Production needs durable replicas, restore testing, network isolation, authenticated callers, tenant authorization, encrypted transport, secret management, retention and rolling schema migrations.
+
+## Shard handoff
+
+PostgreSQL stores a durable owner and epoch per shard. A leader serializes ownership changes, increments only moved epochs and verifies the etcd election revision before committing. It then publishes the pairs with a second leadership check. A failed publication can delay dispatch until a retry. Old pairs already fail closed at the database. Use a unique scheduler ID per live instance.
+
+Claims share-lock the matching epoch row in the SKIP LOCKED statement. This orders a claim against a committed ownership transfer. Old schedulers cannot claim moved shards using an obsolete map. Completion holds the same lock through effect insertion. Old leases stop renewing and expire for recovery. An interrupted attempt consumes retry budget. Run-level fencing remains the final safety net for competing attempts within an epoch.
+
+The transfer test drives two scheduler claim loops with deterministic ownership snapshots against real PostgreSQL. It isolates the map handoff from etcd timing. The benchmark exercises live etcd elections. There is no cross-store atomic commit or independent per-shard etcd lease.
