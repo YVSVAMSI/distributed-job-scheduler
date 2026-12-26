@@ -18,3 +18,7 @@ up:
 
 smoke:
 	python3 scripts/smoke.py
+
+.PHONY: evidence
+evidence:
+	@bash scripts/test-evidence.sh
