@@ -47,3 +47,11 @@ Equal aggregate counts could hide a substituted job ID. A successful run without
 ## Trace identity
 
 The exporter test found the original parent links intact but the submit span had a placeholder run ID and no returned job ID. It now records the job UUID after submission. The test checks parentage across a real loopback gRPC call and verifies the resulting database effect.
+
+## Verification fixtures
+
+The first secure smoke attempt used the same path for the compiled binary and the scheduler certificate directory. Directory creation failed before service startup. The binary now has a separate filename. The [secure retry](evidence/secure-smoke.txt) exercises a valid job and rejected callers.
+
+The [second Grafana run](evidence/telemetry-empty-frame.txt) exposed an empty data frame during startup. Grafana could return a frame before Prometheus had enough samples to evaluate the lease increase. The harness indexed an empty list. It now retries within a bounded startup window and requires a non-null sample for each panel. The [repeat transcript](evidence/telemetry-current.txt) retains the observed series.
+
+The [etcd read timeout](evidence/recovery-current.txt) is deliberate. The drill requires a failed linearizable read during quorum loss, then verifies recovery. The backdated yearly cron fixture makes its scheduling lag unsuitable as a performance measurement.

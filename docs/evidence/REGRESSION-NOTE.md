@@ -6,10 +6,10 @@ All observations below cover 10,000 submissions. The interval starts before HTTP
 |---|---:|---:|---|
 | 2c50e6d | 1117.2 | 183.73 | [Original summary preserved in the comparison](revision-controls.txt) |
 | 76360af | 919.7 | 608.87 | [Previous measured source](10000.txt) |
-| 50de867 | 1126.1 | 188.20 | [Rerun A](10000-rerun-1.txt) |
-| 50de867 | 1045.1 | 181.10 | [Rerun B](10000-rerun-2.txt) |
+| 50de867 | 1126.1 | 188.20 | [Rerun A](baseline/10000-rerun-1.txt) |
+| 50de867 | 1045.1 | 181.10 | [Rerun B](baseline/10000-rerun-2.txt) |
 
-The first hash identifies the commit that introduced the historical output. Its summary lacks the actual build SHA and machine details. The remaining hashes are the revisions recorded by the measurement wrapper. The [machine record](machine.txt) and reruns identify the current toolchain. The production Go and SQL sources are identical between the previous measured source and these reruns.
+The first hash identifies the commit that introduced the historical output. Its summary lacks the actual build SHA and machine details. The remaining hashes are the revisions recorded by the measurement wrapper. The [machine record](baseline/machine.txt) and reruns identify the current toolchain. The production Go and SQL sources are identical between the previous measured source and these reruns.
 
 ## Controlled comparison
 

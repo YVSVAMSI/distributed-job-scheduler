@@ -1,0 +1,10 @@
+bash scripts/operations-check.sh 6c1d8240d3f3252fba0e398ba0eef2f88965f6ea
+Checking prometheus.yml
+  SUCCESS: 1 rule files found
+ SUCCESS: prometheus.yml is valid prometheus config file syntax
+
+Checking alerts.yml
+  SUCCESS: 2 rules found
+
+  SUCCESS
+
