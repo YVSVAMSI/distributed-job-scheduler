@@ -1,19 +1,13 @@
-# Local deployment on kind
+# Smoke test on an existing kind cluster
 
-Use a dedicated cluster. The [manifest](../deploy/kind.yaml) includes a PostgreSQL volume, ephemeral etcd, a migration Job, API and three replicas per execution role. Compose supplies the full observability stack. The commands below use an isolated kubeconfig and the platform-specific archive for Apple Silicon. Use linux/amd64 for x86 hosts.
+The [recorded deployment](evidence/k8s-smoke.txt) reused scheduler-lab. Its control-plane container had been stopped. After restart the first node readiness query returned Forbidden. A retry succeeded without changing permissions. The API smoke test passed. The transcript retains both readiness queries.
+
+Use a dedicated existing local cluster and its isolated kubeconfig. The script checks for scheduler-lab, then builds the application, imports platform-specific images, applies the [manifest](../deploy/kind.yaml), waits for migration and rollouts, lists pods and runs the HTTP test through a temporary port forward. A revision-specific namespace and image tag avoid reusing a prior revision's migration Job and data. The namespace and its volume remain available for inspection. This script does not create a cluster.
 
 ```sh
-mkdir -p .local
 export KUBECONFIG="$PWD/.local/kubeconfig"
-kind create cluster --name scheduler-lab --wait 90s
-docker compose build api
-docker compose pull postgres etcd
-docker save --platform linux/arm64 local/scheduler:dev postgres:16-alpine quay.io/coreos/etcd:v3.6.5 -o .local/images.tar
-kind load image-archive .local/images.tar --name scheduler-lab
-kubectl --context kind-scheduler-lab apply -f deploy/kind.yaml
-kubectl --context kind-scheduler-lab -n scheduler wait --for=condition=complete job/migrate --timeout=150s
-kubectl --context kind-scheduler-lab -n scheduler rollout status deployment/api
-kubectl --context kind-scheduler-lab -n scheduler port-forward svc/api 18080:8080
-# In another terminal
-python3 scripts/smoke.py http://localhost:18080
+kind get clusters
+kubectl --context kind-scheduler-lab get nodes
+bash scripts/kind-smoke.sh
+python3 scripts/check-smoke.py k8s
 ```
