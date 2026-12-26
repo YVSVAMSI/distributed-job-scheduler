@@ -1,0 +1,255 @@
+python3 -u scripts/telemetry.py 5a31329c8ce9ec5f1042f7571eb04dc287b3def0 verify10902ea2bc
+ Image local/scheduler:dev Building 
+ Image local/scheduler:dev Building 
+ Image local/scheduler:dev Building 
+ Image local/scheduler:dev Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.97kB done
+#1 DONE 0.0s
+
+#2 [migrate internal] load build definition from Dockerfile
+#2 transferring dockerfile: 325B 0.0s done
+#2 DONE 0.1s
+
+#3 [worker internal] load metadata for gcr.io/distroless/static-debian12:nonroot
+#3 ...
+
+#4 [auth] library/golang:pull token for registry-1.docker.io
+#4 DONE 0.0s
+
+#5 [worker internal] load metadata for docker.io/library/golang:1.27
+#5 ...
+
+#3 [api internal] load metadata for gcr.io/distroless/static-debian12:nonroot
+#3 DONE 1.7s
+
+#5 [worker internal] load metadata for docker.io/library/golang:1.27
+#5 DONE 2.1s
+
+#6 [migrate internal] load .dockerignore
+#6 transferring context: 62B done
+#6 DONE 0.0s
+
+#7 [migrate stage-1 1/2] FROM gcr.io/distroless/static-debian12:nonroot@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab
+#7 resolve gcr.io/distroless/static-debian12:nonroot@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab 0.0s done
+#7 DONE 0.0s
+
+#8 [migrate build 1/7] FROM docker.io/library/golang:1.27@sha256:3e9fdd830830e9c6005d172aefd8a14aa1fd193c9975c6cb244b7810173f6d1a
+#8 resolve docker.io/library/golang:1.27@sha256:3e9fdd830830e9c6005d172aefd8a14aa1fd193c9975c6cb244b7810173f6d1a 0.0s done
+#8 DONE 0.0s
+
+#9 [scheduler internal] load build context
+#9 transferring context: 827B 0.0s done
+#9 DONE 0.0s
+
+#10 [migrate build 6/7] COPY rpc ./rpc
+#10 CACHED
+
+#11 [migrate build 3/7] COPY go.mod go.sum ./
+#11 CACHED
+
+#12 [migrate build 5/7] COPY *.go schema.sql ./
+#12 CACHED
+
+#13 [migrate build 7/7] RUN CGO_ENABLED=0 go build -trimpath -o /scheduler .
+#13 CACHED
+
+#14 [migrate build 2/7] WORKDIR /app
+#14 CACHED
+
+#15 [migrate build 4/7] RUN go mod download
+#15 CACHED
+
+#16 [api stage-1 2/2] COPY --from=build /scheduler /scheduler
+#16 CACHED
+
+#17 [migrate] exporting to image
+#17 exporting layers done
+#17 exporting manifest sha256:491b69223d926e5a4c71a54b0a908fc9e72627f13982f5bde7b3f49bfcbf6fb8 0.0s done
+#17 exporting config sha256:f7c0d7d53302d96dfc2563200a4b9a3ffd47367db971a2707057d6ab2f0358ae
+#17 exporting config sha256:f7c0d7d53302d96dfc2563200a4b9a3ffd47367db971a2707057d6ab2f0358ae 0.0s done
+#17 exporting attestation manifest sha256:bc4dea89122d4d5a9716035c494f49b2561e47cbf7a53e1c4592b3879fb31640 0.0s done
+#17 exporting manifest list sha256:37753ae71688f0b3b200ac2b685585daff28a9ef990c6c7917235bd56cf4068c
+#17 exporting manifest list sha256:37753ae71688f0b3b200ac2b685585daff28a9ef990c6c7917235bd56cf4068c 0.0s done
+#17 naming to docker.io/local/scheduler:dev done
+#17 unpacking to docker.io/local/scheduler:dev done
+#17 DONE 0.2s
+
+#18 [api] exporting to image
+#18 exporting layers done
+#18 exporting manifest sha256:2c96fba6bd7c99718094c1c586ba9b0d97192bcbb8f530a01423b68e7157a996 0.0s done
+#18 exporting config sha256:35025995081fff8e324ac82aa3c517a3eb540f533a89ae680eddda6808df7e92 0.0s done
+#18 exporting attestation manifest sha256:5762894f6c288281570d54f129bd8bcdde5bdb769f759778db19428e745b0bb5 0.0s done
+#18 exporting manifest list sha256:d49202245b3ead2b7d9b7bbecd7c4f38a52838b54323bda8d764da66e3d3822d 0.0s done
+#18 naming to docker.io/local/scheduler:dev done
+#18 unpacking to docker.io/local/scheduler:dev done
+#18 DONE 0.2s
+
+#19 [worker] exporting to image
+#19 exporting layers done
+#19 exporting manifest sha256:23bde9f83a630fdf885d92cc6a20e661e0c16de1a7ee0a63928495e18fe9b7e4 0.0s done
+#19 exporting config sha256:26aedb4a41811af6901bb0c2e8198faa8075863645db168f0a0daedc24c1d7d8 0.0s done
+#19 exporting attestation manifest sha256:8e6d219cab8a9f6a63a2aeb1a963897de9358346c271ef93d5aca28efa4655fd 0.0s done
+#19 exporting manifest list sha256:02b84c3105e05f483f277766197cb9cd76da5ad377f91fa7d7fa565920e91b6a 0.0s done
+#19 naming to docker.io/local/scheduler:dev done
+#19 unpacking to docker.io/local/scheduler:dev done
+#19 DONE 0.2s
+
+#20 [scheduler] exporting to image
+#20 exporting layers done
+#20 exporting manifest sha256:49e50a85e51deb22b96eff69ed1c15d4138f9acad9ff73b6b250633c1b01c056 0.0s done
+#20 exporting config sha256:493f4bde90fbe51b5bb1472481236eb071504be7d3d009edc948695ec4f59a44 0.0s done
+#20 exporting attestation manifest sha256:19eff1a69fe473b14d5e612229f9232f7a5f4a78a1932f3e5c8ffa69268ffb79 0.0s done
+#20 exporting manifest list sha256:a449ff7ebff7af61236cf40e161b6b333fddd28a5b7cedab7ebcc49917421e5e 0.0s done
+#20 naming to docker.io/local/scheduler:dev done
+#20 unpacking to docker.io/local/scheduler:dev done
+#20 DONE 0.3s
+
+#21 [migrate] resolving provenance for metadata file
+#21 DONE 0.1s
+
+#22 [api] resolving provenance for metadata file
+#22 DONE 0.1s
+
+#23 [worker] resolving provenance for metadata file
+#23 DONE 0.0s
+
+#24 [scheduler] resolving provenance for metadata file
+#24 DONE 0.0s
+ Image local/scheduler:dev Built 
+ Image local/scheduler:dev Built 
+ Image local/scheduler:dev Built 
+ Image local/scheduler:dev Built 
+ Network verify10902ea2bc_default Creating 
+ Network verify10902ea2bc_default Created 
+ Volume verify10902ea2bc_kv Creating 
+ Volume verify10902ea2bc_kv Created 
+ Volume verify10902ea2bc_pg Creating 
+ Volume verify10902ea2bc_pg Created 
+ Container verify10902ea2bc-etcd-1 Creating 
+ Container verify10902ea2bc-postgres-1 Creating 
+ Container verify10902ea2bc-grafana-1 Creating 
+ Container verify10902ea2bc-jaeger-1 Creating 
+ Container verify10902ea2bc-prometheus-1 Creating 
+ Container verify10902ea2bc-etcd-1 Created 
+ Container verify10902ea2bc-grafana-1 Created 
+ Container verify10902ea2bc-jaeger-1 Created 
+ Container verify10902ea2bc-prometheus-1 Created 
+ Container verify10902ea2bc-postgres-1 Created 
+ Container verify10902ea2bc-migrate-1 Creating 
+ Container verify10902ea2bc-migrate-1 Created 
+ Container verify10902ea2bc-worker-3 Creating 
+ Container verify10902ea2bc-worker-1 Creating 
+ Container verify10902ea2bc-scheduler-2 Creating 
+ Container verify10902ea2bc-api-1 Creating 
+ Container verify10902ea2bc-scheduler-1 Creating 
+ Container verify10902ea2bc-worker-2 Creating 
+ Container verify10902ea2bc-scheduler-3 Creating 
+ Container verify10902ea2bc-worker-1 Created 
+ Container verify10902ea2bc-scheduler-3 Created 
+ Container verify10902ea2bc-scheduler-2 Created 
+ Container verify10902ea2bc-api-1 Created 
+ Container verify10902ea2bc-scheduler-1 Created 
+ Container verify10902ea2bc-worker-2 Created 
+ Container verify10902ea2bc-worker-3 Created 
+ Container verify10902ea2bc-grafana-1 Starting 
+ Container verify10902ea2bc-postgres-1 Starting 
+ Container verify10902ea2bc-jaeger-1 Starting 
+ Container verify10902ea2bc-prometheus-1 Starting 
+ Container verify10902ea2bc-etcd-1 Starting 
+ Container verify10902ea2bc-jaeger-1 Started 
+ Container verify10902ea2bc-postgres-1 Started 
+ Container verify10902ea2bc-etcd-1 Started 
+ Container verify10902ea2bc-postgres-1 Waiting 
+ Container verify10902ea2bc-grafana-1 Started 
+ Container verify10902ea2bc-prometheus-1 Started 
+ Container verify10902ea2bc-postgres-1 Healthy 
+ Container verify10902ea2bc-migrate-1 Starting 
+ Container verify10902ea2bc-migrate-1 Started 
+ Container verify10902ea2bc-migrate-1 Waiting 
+ Container verify10902ea2bc-migrate-1 Waiting 
+ Container verify10902ea2bc-migrate-1 Waiting 
+ Container verify10902ea2bc-migrate-1 Exited 
+ Container verify10902ea2bc-api-1 Starting 
+ Container verify10902ea2bc-migrate-1 Exited 
+ Container verify10902ea2bc-scheduler-1 Starting 
+ Container verify10902ea2bc-migrate-1 Exited 
+ Container verify10902ea2bc-worker-2 Starting 
+ Container verify10902ea2bc-worker-2 Started 
+ Container verify10902ea2bc-worker-3 Starting 
+ Container verify10902ea2bc-scheduler-1 Started 
+ Container verify10902ea2bc-scheduler-2 Starting 
+ Container verify10902ea2bc-api-1 Started 
+ Container verify10902ea2bc-worker-3 Started 
+ Container verify10902ea2bc-worker-1 Starting 
+ Container verify10902ea2bc-scheduler-2 Started 
+ Container verify10902ea2bc-scheduler-3 Starting 
+ Container verify10902ea2bc-scheduler-3 Started 
+ Container verify10902ea2bc-worker-1 Started 
+completed 100
+trace df55fee1cf2356ad822bcb32873aa3b2 submit -> dispatch -> execute and commit
+submit 3a2178a80c23b110 []
+dispatch a65ef575d199d60a [{'refType': 'CHILD_OF', 'traceID': 'df55fee1cf2356ad822bcb32873aa3b2', 'spanID': '3a2178a80c23b110'}]
+execute and commit 32edfbfa2d88f2e1 [{'refType': 'CHILD_OF', 'traceID': 'df55fee1cf2356ad822bcb32873aa3b2', 'spanID': 'a65ef575d199d60a'}]
+Grafana p99 scheduling lag · seconds (5 min) scheduler_lag_p99_seconds [0, 1.114857]
+Grafana Ready runs scheduler_queue_depth [0, 0]
+Grafana Expired leases · last 5 minutes increase(scheduler_lease_expirations_total[5m]) [0]
+ Container verify10902ea2bc-prometheus-1 Stopping 
+ Container verify10902ea2bc-jaeger-1 Stopping 
+ Container verify10902ea2bc-api-1 Stopping 
+ Container verify10902ea2bc-scheduler-3 Stopping 
+ Container verify10902ea2bc-scheduler-1 Stopping 
+ Container verify10902ea2bc-worker-1 Stopping 
+ Container verify10902ea2bc-grafana-1 Stopping 
+ Container verify10902ea2bc-worker-2 Stopping 
+ Container verify10902ea2bc-worker-3 Stopping 
+ Container verify10902ea2bc-scheduler-2 Stopping 
+ Container verify10902ea2bc-worker-2 Stopped 
+ Container verify10902ea2bc-worker-2 Removing 
+ Container verify10902ea2bc-scheduler-1 Stopped 
+ Container verify10902ea2bc-scheduler-1 Removing 
+ Container verify10902ea2bc-worker-2 Removed 
+ Container verify10902ea2bc-scheduler-1 Removed 
+ Container verify10902ea2bc-scheduler-3 Stopped 
+ Container verify10902ea2bc-scheduler-3 Removing 
+ Container verify10902ea2bc-api-1 Stopped 
+ Container verify10902ea2bc-api-1 Removing 
+ Container verify10902ea2bc-worker-3 Stopped 
+ Container verify10902ea2bc-worker-3 Removing 
+ Container verify10902ea2bc-scheduler-3 Removed 
+ Container verify10902ea2bc-worker-3 Removed 
+ Container verify10902ea2bc-scheduler-2 Stopped 
+ Container verify10902ea2bc-scheduler-2 Removing 
+ Container verify10902ea2bc-api-1 Removed 
+ Container verify10902ea2bc-worker-1 Stopped 
+ Container verify10902ea2bc-worker-1 Removing 
+ Container verify10902ea2bc-prometheus-1 Stopped 
+ Container verify10902ea2bc-prometheus-1 Removing 
+ Container verify10902ea2bc-scheduler-2 Removed 
+ Container verify10902ea2bc-worker-1 Removed 
+ Container verify10902ea2bc-migrate-1 Stopping 
+ Container verify10902ea2bc-migrate-1 Stopped 
+ Container verify10902ea2bc-migrate-1 Removing 
+ Container verify10902ea2bc-prometheus-1 Removed 
+ Container verify10902ea2bc-migrate-1 Removed 
+ Container verify10902ea2bc-postgres-1 Stopping 
+ Container verify10902ea2bc-etcd-1 Stopping 
+ Container verify10902ea2bc-etcd-1 Stopped 
+ Container verify10902ea2bc-etcd-1 Removing 
+ Container verify10902ea2bc-etcd-1 Removed 
+ Container verify10902ea2bc-postgres-1 Stopped 
+ Container verify10902ea2bc-postgres-1 Removing 
+ Container verify10902ea2bc-postgres-1 Removed 
+ Container verify10902ea2bc-jaeger-1 Stopped 
+ Container verify10902ea2bc-jaeger-1 Removing 
+ Container verify10902ea2bc-jaeger-1 Removed 
+ Container verify10902ea2bc-grafana-1 Stopped 
+ Container verify10902ea2bc-grafana-1 Removing 
+ Container verify10902ea2bc-grafana-1 Removed 
+ Volume verify10902ea2bc_kv Removing 
+ Volume verify10902ea2bc_pg Removing 
+ Network verify10902ea2bc_default Removing 
+ Volume verify10902ea2bc_pg Removed 
+ Volume verify10902ea2bc_kv Removed 
+ Network verify10902ea2bc_default Removed 
+PASS telemetry

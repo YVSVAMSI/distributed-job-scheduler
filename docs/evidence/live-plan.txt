@@ -1,0 +1,94 @@
+python3 -u scripts/live-plan.py 5a31329c8ce9ec5f1042f7571eb04dc287b3def0
+BEGIN
+SET
+SET
+ pending 
+---------
+ 3150000
+(1 row)
+
+PREPARE
+                                                                                                                                                 QUERY PLAN                                                                                                                                                 
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Update on runs  (cost=354.20..362.25 rows=1 width=106) (actual time=5.731..5.739 rows=1 loops=1)
+   Buffers: shared hit=38 read=17 dirtied=9 written=1
+   CTE candidate
+     ->  Limit  (cost=345.50..345.52 rows=1 width=142) (actual time=0.926..0.930 rows=1 loops=1)
+           Buffers: shared hit=12 read=8 dirtied=3
+           ->  LockRows  (cost=345.50..345.57 rows=5 width=142) (actual time=0.925..0.928 rows=1 loops=1)
+                 Buffers: shared hit=12 read=8 dirtied=3
+                 ->  Sort  (cost=345.50..345.52 rows=5 width=142) (actual time=0.882..0.886 rows=1 loops=1)
+                       Sort Key: t.served, t.name
+                       Sort Method: quicksort  Memory: 25kB
+                       Buffers: shared hit=8 read=8
+                       ->  Hash Join  (cost=12.39..345.48 rows=5 width=142) (actual time=0.803..0.816 rows=1 loops=1)
+                             Hash Cond: ((grants.shard = e.shard) AND (grants.epoch = e.epoch))
+                             Buffers: shared hit=2 read=8
+                             ->  Nested Loop  (cost=9.79..341.09 rows=340 width=144) (actual time=0.754..0.766 rows=1 loops=1)
+                                   Buffers: shared hit=1 read=8
+                                   ->  Seq Scan on tenants t  (cost=0.00..25.30 rows=340 width=46) (actual time=0.138..0.138 rows=1 loops=1)
+                                         Filter: (next_slot <= now())
+                                         Buffers: shared read=1
+                                   ->  Hash Join  (cost=9.79..10.68 rows=1 width=98) (actual time=0.615..0.626 rows=1 loops=1)
+                                         Hash Cond: (grants.shard = r.shard)
+                                         Buffers: shared hit=1 read=7
+                                         ->  Function Scan on grants  (cost=0.01..0.65 rows=64 width=48) (actual time=0.055..0.062 rows=64 loops=1)
+                                         ->  Hash  (cost=9.78..9.78 rows=1 width=50) (actual time=0.552..0.554 rows=1 loops=1)
+                                               Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                               Buffers: shared hit=1 read=7
+                                               ->  Nested Loop  (cost=1.73..9.78 rows=1 width=50) (actual time=0.549..0.551 rows=1 loops=1)
+                                                     Buffers: shared hit=1 read=7
+                                                     ->  Subquery Scan on p  (cost=1.30..1.32 rows=1 width=40) (actual time=0.159..0.160 rows=1 loops=1)
+                                                           Buffers: shared hit=1 read=3
+                                                           ->  Result  (cost=1.30..1.31 rows=1 width=8) (actual time=0.154..0.156 rows=1 loops=1)
+                                                                 Buffers: shared hit=1 read=3
+                                                                 InitPlan 1 (returns $1)
+                                                                   ->  Limit  (cost=0.59..0.65 rows=1 width=16) (actual time=0.151..0.152 rows=1 loops=1)
+                                                                         Buffers: shared hit=1 read=3
+                                                                         ->  Index Only Scan using oldest_ready on runs runs_1  (cost=0.59..180109.30 rows=3194166 width=16) (actual time=0.150..0.150 rows=1 loops=1)
+                                                                               Index Cond: ((tenant = t.name) AND (available <= (now() - '00:00:30'::interval)))
+                                                                               Filter: (shard = ANY ('{0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63}'::integer[]))
+                                                                               Heap Fetches: 0
+                                                                               Buffers: shared hit=1 read=3
+                                                                 InitPlan 2 (returns $2)
+                                                                   ->  Limit  (cost=0.59..0.65 rows=1 width=20) (never executed)
+                                                                         ->  Index Only Scan using ready on runs runs_2  (cost=0.59..180109.30 rows=3194166 width=20) (never executed)
+                                                                               Index Cond: ((tenant = t.name) AND (available <= now()))
+                                                                               Filter: (shard = ANY ('{0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63}'::integer[]))
+                                                                               Heap Fetches: 0
+                                                     ->  Index Scan using runs_pkey on runs r  (cost=0.43..8.46 rows=1 width=18) (actual time=0.389..0.389 rows=1 loops=1)
+                                                           Index Cond: (id = p.id)
+                                                           Filter: ((state = 'pending'::text) AND (available <= now()))
+                                                           Buffers: shared read=4
+                             ->  Hash  (cost=1.64..1.64 rows=64 width=18) (actual time=0.041..0.041 rows=64 loops=1)
+                                   Buckets: 1024  Batches: 1  Memory Usage: 12kB
+                                   Buffers: shared hit=1
+                                   ->  Seq Scan on shard_epochs e  (cost=0.00..1.64 rows=64 width=18) (actual time=0.003..0.032 rows=64 loops=1)
+                                         Buffers: shared hit=1
+   CTE permit
+     ->  Update on tenants t_1  (cost=0.15..8.25 rows=1 width=110) (actual time=1.017..1.018 rows=1 loops=1)
+           Buffers: shared hit=17 read=10 dirtied=3
+           ->  Nested Loop  (cost=0.15..8.25 rows=1 width=110) (actual time=0.976..0.977 rows=1 loops=1)
+                 Buffers: shared hit=13 read=9 dirtied=3
+                 ->  CTE Scan on candidate c  (cost=0.00..0.02 rows=1 width=120) (actual time=0.937..0.938 rows=1 loops=1)
+                       Buffers: shared hit=12 read=8 dirtied=3
+                 ->  Index Scan using tenants_pkey on tenants t_1  (cost=0.15..8.17 rows=1 width=42) (actual time=0.035..0.035 rows=1 loops=1)
+                       Index Cond: (name = c.name)
+                       Filter: (next_slot <= now())
+                       Buffers: shared hit=1 read=1
+   ->  Nested Loop  (cost=0.43..8.48 rows=1 width=106) (actual time=1.031..1.034 rows=1 loops=1)
+         Buffers: shared hit=21 read=10 dirtied=3
+         ->  CTE Scan on permit  (cost=0.00..0.02 rows=1 width=56) (actual time=1.021..1.022 rows=1 loops=1)
+               Buffers: shared hit=17 read=10 dirtied=3
+         ->  Index Scan using runs_pkey on runs  (cost=0.43..8.45 rows=1 width=26) (actual time=0.008..0.008 rows=1 loops=1)
+               Index Cond: (id = permit.id)
+               Filter: (state = 'pending'::text)
+               Buffers: shared hit=4
+ Planning:
+   Buffers: shared hit=139 read=24 dirtied=4
+ Planning Time: 2.296 ms
+ Trigger audit on runs: time=11.472 calls=1
+ Execution Time: 17.891 ms
+(79 rows)
+
+ROLLBACK

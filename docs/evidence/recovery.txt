@@ -1,0 +1,57 @@
+python3 -u scripts/recovery.py e89fb598f8f11cf00cfd47c34486ff15a6ac3d41
+The files belonging to this database system will be owned by user "bunnyyvs".
+This user must also own the server process.
+
+The database cluster will be initialized with locale "C.UTF-8".
+The default text search configuration will be set to "english".
+
+Data page checksums are disabled.
+
+creating directory /tmp/sched-ha-3jza_nwd/db ... ok
+creating subdirectories ... ok
+selecting dynamic shared memory implementation ... posix
+selecting default max_connections ... 100
+selecting default shared_buffers ... 128MB
+selecting default time zone ... Asia/Kolkata
+creating configuration files ... ok
+running bootstrap script ... ok
+performing post-bootstrap initialization ... ok
+syncing data to disk ... ok
+
+Success. You can now start the database server using:
+
+    pg_ctl -D /tmp/sched-ha-3jza_nwd/db -l logfile start
+
+waiting for server to start.... done
+server started
+three healthy etcd members after_s=2.738
+leader A after_s=0.102
+cron cursor in flight after_s=0.154
+interrupted cron transaction rolled back
+leader B after_s=4.775
+one cron effect after_s=0.150
+{"level":"warn","ts":"2026-12-27T01:01:34.774256+0530","logger":"etcd-client","caller":"v3/retry_interceptor.go:68","msg":"retrying of unary invoker failed","target":"etcd-endpoints://0x126dcaecaa00/127.0.0.1:53285","peer":"Peer{Addr: '127.0.0.1:53285', LocalAddr: '127.0.0.1:53876', AuthInfo: 'insecure'}","method":"/etcdserverpb.KV/Range","attempt":0,"error":"rpc error: code = DeadlineExceeded desc = context deadline exceeded"}
+Error: context deadline exceeded
+quorum unavailable
+quorum available after_s=0.359
+waiting for server to start.... done
+server started
+leader C after_s=0.204
+leadership restored
+active attempt after_s=0.396
+standby caught up after_s=0.020
+waiting for server to shut down.... done
+server stopped
+waiting for server to promote.... done
+server promoted
+promoted
+leader D after_s=4.788
+all effects after manual cutover after_s=6.192
+cron|done|1|1
+restart|done|2|2
+expected=2 runs=2 invalid=0 missing_jobs=0 manifest_missing=0 expired=1 stale_rejected=0 p99_ms=30796607826.66 deadline=infinity
+restored backup
+expected=2 runs=2 invalid=0 missing_jobs=0 manifest_missing=0 expired=1 stale_rejected=0 p99_ms=30796607826.66 deadline=infinity
+waiting for server to shut down.... done
+server stopped
+PASS recovery
