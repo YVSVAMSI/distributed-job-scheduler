@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"github.com/lib/pq"
 	"net/http"
 	"time"
 )
@@ -68,6 +69,22 @@ func (s Store) submit(j Job, trace string) (string, error) {
 	if j.Cron == "" {
 		if _, e = tx.Exec(enqueue, id, j.At); e != nil {
 			return "", e
+		}
+		if len(j.Parents) > 0 {
+			// Follow all candidate parents before inserting any edge. UNION also
+			// terminates if imported data already contains a cycle.
+			var cyclic bool
+			e = tx.QueryRow(`WITH RECURSIVE job_deps(id) AS (
+ SELECT unnest($1::uuid[])
+ UNION
+ SELECT d.parent FROM dependencies d JOIN job_deps p ON d.child=p.id
+) SELECT EXISTS(SELECT 1 FROM job_deps WHERE id=$2)`, pq.Array(j.Parents), id).Scan(&cyclic)
+			if e != nil {
+				return "", e
+			}
+			if cyclic {
+				return "", fmt.Errorf("dependency cycle")
+			}
 		}
 		for _, parent := range j.Parents {
 			var got string

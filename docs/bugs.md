@@ -31,3 +31,7 @@ Run tokens protected results but a previous scheduler could still claim a pendin
 ## Priority starvation
 
 Both aging tests first selected the newer high-priority job. Giving aged jobs a separate oldest-first index probe removed that bypass while preserving normal priority for fresh work.
+
+## Defensive dependency validation
+
+The creation API normally generates a fresh child ID. With a test trigger inserting a back-edge, submission accepted a cycle. A recursive traversal of candidate parents now checks for the child before writing any dependencies. The transaction rolls back on rejection. Direct database writes outside this API are outside the guard.
