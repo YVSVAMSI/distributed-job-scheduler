@@ -1,4 +1,6 @@
-# Throughput and first-start delay
+# Historical throughput and first-start delay
+
+This comparison describes the archived pre-preparation baseline. For the subsequent HTTP timeout and default plan selection see the [trial analysis](../bugs.md). The current measurements are in the [README](../../README.md).
 
 All observations below cover 10,000 submissions. The interval starts before HTTP submission and ends at the first poll observing all completions. p99 is scheduled time to first start, measured by PostgreSQL.
 

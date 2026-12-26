@@ -1,6 +1,6 @@
-Commit: 50de86764592a13b15600014c19463592f28e22e
+Commit: 54cfa8af2ce1c382a949774887606fd773c9f5e3
 Command: bash scripts/measure.sh 3000 1
-UTC: 2026-12-26T17:22:16Z
+UTC: 2026-12-26T19:52:25Z
 OS: Darwin 27.3.0 arm64
 ProductName:		macOS
 ProductVersion:		27.3
@@ -16,8 +16,8 @@ Git SHA: 5e7fd0d
 Go Version: go1.26.5
 Go OS/Arch: darwin/arm64
 Workload: python3 scripts/demo.py --nodes 10 --bench --jobs 3000 (DATABASE_URL supplied separately)
-demo_ac8171dbbf17 submitted 3000
-elapsed=2.979s throughput=1006.9/s
-expected=3000 runs=3000 invalid=0 missing_jobs=0 manifest_missing=0 expired=0 stale_rejected=0 p99_ms=272.34 deadline=2026-12-26 22:52:52.234793+05:30
-Retained SQL schema and logs: demo_ac8171dbbf17 .local/demo_ac8171dbbf17
+demo_ce21c32dafa5 submitted 3000
+elapsed=2.265s throughput=1324.8/s
+expected=3000 runs=3000 invalid=0 missing_jobs=0 manifest_missing=0 expired=0 stale_rejected=0 p99_ms=230.73 deadline=2026-12-27 01:23:00.137265+05:30
+Retained SQL schema and logs: demo_ce21c32dafa5 .local/demo_ce21c32dafa5
 Exit status: 0

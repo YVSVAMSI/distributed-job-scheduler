@@ -1,0 +1,37 @@
+waiting for server to start.... done
+server started
+Source 54cfa8af2ce1c382a949774887606fd773c9f5e3
+Command: TOXIPROXY=.local/bin/server bash scripts/private-db.sh bash scripts/chaos-series.sh
+go version go1.27.5 darwin/arm64
+PostgreSQL 16.14 on x86_64-apple-darwin24.6.0, compiled by Apple clang version 17.0.0 (clang-1700.6.3.2), 64-bit
+etcd Version: 3.7.1
+Git SHA: 5e7fd0d
+Go Version: go1.26.5
+Go OS/Arch: darwin/arm64
+python3 scripts/demo.py --seed 11 --toxiproxy .local/bin/server
+demo_f6a590a0a561 submitted 120
+SIGKILL leader 0 and worker 75250 SIGSTOP 75248
+Partition /w0
+SIGCONT 75248
+elapsed=8.321s throughput=14.4/s
+expected=120 runs=120 invalid=0 missing_jobs=0 manifest_missing=0 expired=140 stale_rejected=20 p99_ms=4725.41 deadline=2026-12-27 01:23:46.163983+05:30
+Retained SQL schema and logs: demo_f6a590a0a561 .local/demo_f6a590a0a561
+python3 scripts/demo.py --seed 23 --toxiproxy .local/bin/server
+demo_9626c4124c01 submitted 120
+SIGKILL leader 0 and worker 75602 SIGSTOP 75604
+Partition /w2
+SIGCONT 75604
+elapsed=6.444s throughput=18.6/s
+expected=120 runs=120 invalid=0 missing_jobs=0 manifest_missing=0 expired=133 stale_rejected=18 p99_ms=117.05 deadline=2026-12-27 01:23:57.156762+05:30
+Retained SQL schema and logs: demo_9626c4124c01 .local/demo_9626c4124c01
+python3 scripts/demo.py --seed 97 --toxiproxy .local/bin/server
+demo_014f80833d73 submitted 120
+SIGKILL leader 0 and worker 75881 SIGSTOP 75877
+Partition /w2
+SIGCONT 75877
+elapsed=6.321s throughput=19.0/s
+expected=120 runs=120 invalid=0 missing_jobs=0 manifest_missing=0 expired=148 stale_rejected=27 p99_ms=113.83 deadline=2026-12-27 01:24:05.934729+05:30
+Retained SQL schema and logs: demo_014f80833d73 .local/demo_014f80833d73
+PASS chaos series
+waiting for server to shut down.... done
+server stopped

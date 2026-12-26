@@ -1,0 +1,13 @@
+spike verified
+fair verified
+sustain verified
+sustain-four verified
+Verified recovery and backup checks
+Telemetry evidence verified
+37 race tests verified
+spike completed 1000000 in 866.012 seconds at 1154.72 per second
+sustain completed 200000 in 120.547 seconds at 1659.1 per second
+sustain-four completed 200000 in 100.795 seconds at 1984.23 per second
+Chaos, mutual TLS, HTTP deduplication, rules, HPA dry run and claim plan verified
+sustain: first 110s from first finish, 195910 completions, 1781.00/s, ten-second min=15216 max=21191
+sustain-four: first 90s from first finish, 196443 completions, 2182.70/s, ten-second min=19019 max=30231

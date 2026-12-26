@@ -55,3 +55,13 @@ The first secure smoke attempt used the same path for the compiled binary and th
 The [second Grafana run](evidence/telemetry-empty-frame.txt) exposed an empty data frame during startup. Grafana could return a frame before Prometheus had enough samples to evaluate the lease increase. The harness indexed an empty list. It now retries within a bounded startup window and requires a non-null sample for each panel. The [repeat transcript](evidence/telemetry-current.txt) retains the observed series.
 
 The [etcd read timeout](evidence/recovery-current.txt) is deliberate. The drill requires a failed linearizable read during quorum loss, then verifies recovery. The backdated yearly cron fixture makes its scheduling lag unsuitable as a performance measurement.
+
+## Plan reuse during HTTP admission
+
+The preloaded drain ran successfully using a prepared claim statement. On a new schema receiving live submissions, the first [small trial](evidence/prepared-http/3000-rerun-1.txt) had much higher start lag than [its repeat](evidence/prepared-http/3000-rerun-2.txt). The [larger trial](evidence/prepared-http/10000-rerun-1.txt) accepted the submissions and exceeded the original completion wait. The second large prepared trial was never started. The harness shut down its temporary database. No execution plan from the slow session was captured. A generic plan chosen for changing queue statistics is a hypothesis, not a confirmed root cause.
+
+Default schedulers keep per-call planning. Set PREPARE_CLAIMS=on only after profiling a representative workload. The original claim SQL, locks, token guards, retry deadlines and completion path are unchanged. The separate fresh-schema HTTP logs use the default path.
+
+## Epoch test and tenant slots
+
+The new prepared-statement test originally attempted claims in immediate succession. With a warm plan, a second request could legitimately see a tenant still throttled. The [unpaced fixture](evidence/epoch-fixture-before.txt) failed before the epoch change. The test now waits on PostgreSQL time through the tenant's next slot before probing, including the negative claim. This ensures rate limiting cannot satisfy the stale-epoch assertion. The [repetitions](evidence/epoch-fixture-after.txt) use the same claim and fencing assertions. Reproduce with `bash scripts/private-db.sh go test -count=8 -v -run 'TestClaimPlanSelection|TestPreparedClaimEpoch' .`.

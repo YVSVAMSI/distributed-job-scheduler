@@ -1,0 +1,185 @@
+Commit: 54cfa8af2ce1c382a949774887606fd773c9f5e3
+go version go1.27.5 darwin/arm64
+Command: go vet ./...
+Command: go test -count=1 -race -v ./...
+=== RUN   TestTenantBacklog
+    aging_test.go:28: B started after 2.613791ms
+--- PASS: TestTenantBacklog (0.20s)
+=== RUN   TestAging
+--- PASS: TestAging (0.02s)
+=== RUN   TestConfiguredAging
+--- PASS: TestConfiguredAging (0.02s)
+=== RUN   TestClaimPlan
+    aging_test.go:69: Update on runs  (cost=17.34..25.39 rows=1 width=106) (actual time=0.161..0.163 rows=1 loops=1)
+    aging_test.go:69:   Buffers: shared hit=35 dirtied=2 written=1
+    aging_test.go:69:   CTE candidate
+    aging_test.go:69:     ->  Limit  (cost=15.98..16.00 rows=1 width=112) (actual time=0.058..0.059 rows=1 loops=1)
+    aging_test.go:69:           Buffers: shared hit=14
+    aging_test.go:69:           ->  LockRows  (cost=15.98..16.00 rows=1 width=112) (actual time=0.058..0.058 rows=1 loops=1)
+    aging_test.go:69:                 Buffers: shared hit=14
+    aging_test.go:69:                 ->  Sort  (cost=15.98..15.99 rows=1 width=112) (actual time=0.055..0.056 rows=1 loops=1)
+    aging_test.go:69:                       Sort Key: t.served, t.name
+    aging_test.go:69:                       Sort Method: quicksort  Memory: 25kB
+    aging_test.go:69:                       Buffers: shared hit=11
+    aging_test.go:69:                       ->  Nested Loop  (cost=6.85..15.97 rows=1 width=112) (actual time=0.050..0.052 rows=1 loops=1)
+    aging_test.go:69:                             Join Filter: ((grants.shard = r.shard) AND (grants.epoch = e.epoch))
+    aging_test.go:69:                             Buffers: shared hit=11
+    aging_test.go:69:                             ->  Nested Loop  (cost=6.85..15.94 rows=1 width=84) (actual time=0.040..0.042 rows=1 loops=1)
+    aging_test.go:69:                                   Buffers: shared hit=11
+    aging_test.go:69:                                   ->  Nested Loop  (cost=6.71..15.78 rows=1 width=66) (actual time=0.037..0.038 rows=1 loops=1)
+    aging_test.go:69:                                         Buffers: shared hit=9
+    aging_test.go:69:                                         ->  Nested Loop  (cost=6.43..7.47 rows=1 width=56) (actual time=0.029..0.030 rows=1 loops=1)
+    aging_test.go:69:                                               Buffers: shared hit=6
+    aging_test.go:69:                                               ->  Seq Scan on tenants t  (cost=0.00..1.01 rows=1 width=16) (actual time=0.001..0.001 rows=1 loops=1)
+    aging_test.go:69:                                                     Filter: (next_slot <= now())
+    aging_test.go:69:                                                     Buffers: shared hit=1
+    aging_test.go:69:                                               ->  Subquery Scan on p  (cost=6.43..6.45 rows=1 width=40) (actual time=0.027..0.028 rows=1 loops=1)
+    aging_test.go:69:                                                     Buffers: shared hit=5
+    aging_test.go:69:                                                     ->  Result  (cost=6.43..6.44 rows=1 width=8) (actual time=0.025..0.025 rows=1 loops=1)
+    aging_test.go:69:                                                           Buffers: shared hit=5
+    aging_test.go:69:                                                           InitPlan 1 (returns $1)
+    aging_test.go:69:                                                             ->  Limit  (cost=0.29..6.06 rows=1 width=16) (actual time=0.006..0.006 rows=0 loops=1)
+    aging_test.go:69:                                                                   Buffers: shared hit=2
+    aging_test.go:69:                                                                   ->  Index Only Scan using oldest_ready on runs runs_1  (cost=0.29..6.06 rows=1 width=16) (actual time=0.003..0.003 rows=0 loops=1)
+    aging_test.go:69:                                                                         Index Cond: ((tenant = t.name) AND (available <= (now() - '00:00:30'::interval)))
+    aging_test.go:69:                                                                         Filter: (shard = ANY ('{0}'::integer[]))
+    aging_test.go:69:                                                                         Heap Fetches: 0
+    aging_test.go:69:                                                                         Buffers: shared hit=2
+    aging_test.go:69:                                                           InitPlan 2 (returns $2)
+    aging_test.go:69:                                                             ->  Limit  (cost=0.29..0.37 rows=1 width=20) (actual time=0.017..0.017 rows=1 loops=1)
+    aging_test.go:69:                                                                   Buffers: shared hit=3
+    aging_test.go:69:                                                                   ->  Index Only Scan using ready on runs runs_2  (cost=0.29..406.72 rows=5000 width=20) (actual time=0.017..0.017 rows=1 loops=1)
+    aging_test.go:69:                                                                         Index Cond: ((tenant = t.name) AND (available <= now()))
+    aging_test.go:69:                                                                         Filter: (shard = ANY ('{0}'::integer[]))
+    aging_test.go:69:                                                                         Heap Fetches: 1
+    aging_test.go:69:                                                                         Buffers: shared hit=3
+    aging_test.go:69:                                         ->  Index Scan using runs_pkey on runs r  (cost=0.28..8.31 rows=1 width=18) (actual time=0.007..0.007 rows=1 loops=1)
+    aging_test.go:69:                                               Index Cond: (id = p.id)
+    aging_test.go:69:                                               Filter: ((state = 'pending'::text) AND (available <= now()))
+    aging_test.go:69:                                               Buffers: shared hit=3
+    aging_test.go:69:                                   ->  Index Scan using shard_epochs_pkey on shard_epochs e  (cost=0.14..0.16 rows=1 width=18) (actual time=0.003..0.003 rows=1 loops=1)
+    aging_test.go:69:                                         Index Cond: (shard = r.shard)
+    aging_test.go:69:                                         Buffers: shared hit=2
+    aging_test.go:69:                             ->  Function Scan on grants  (cost=0.01..0.01 rows=1 width=48) (actual time=0.009..0.009 rows=1 loops=1)
+    aging_test.go:69:   CTE permit
+    aging_test.go:69:     ->  Update on tenants t_1  (cost=0.00..1.06 rows=1 width=110) (actual time=0.071..0.072 rows=1 loops=1)
+    aging_test.go:69:           Buffers: shared hit=17
+    aging_test.go:69:           ->  Nested Loop  (cost=0.00..1.06 rows=1 width=110) (actual time=0.062..0.063 rows=1 loops=1)
+    aging_test.go:69:                 Join Filter: (t_1.name = c.name)
+    aging_test.go:69:                 Buffers: shared hit=15
+    aging_test.go:69:                 ->  Seq Scan on tenants t_1  (cost=0.00..1.01 rows=1 width=12) (actual time=0.002..0.002 rows=1 loops=1)
+    aging_test.go:69:                       Filter: (next_slot <= now())
+    aging_test.go:69:                       Buffers: shared hit=1
+    aging_test.go:69:                 ->  CTE Scan on candidate c  (cost=0.00..0.02 rows=1 width=120) (actual time=0.059..0.059 rows=1 loops=1)
+    aging_test.go:69:                       Buffers: shared hit=14
+    aging_test.go:69:   ->  Nested Loop  (cost=0.28..8.34 rows=1 width=106) (actual time=0.077..0.078 rows=1 loops=1)
+    aging_test.go:69:         Buffers: shared hit=20
+    aging_test.go:69:         ->  CTE Scan on permit  (cost=0.00..0.02 rows=1 width=56) (actual time=0.072..0.073 rows=1 loops=1)
+    aging_test.go:69:               Buffers: shared hit=17
+    aging_test.go:69:         ->  Index Scan using runs_pkey on runs  (cost=0.28..8.30 rows=1 width=26) (actual time=0.004..0.004 rows=1 loops=1)
+    aging_test.go:69:               Index Cond: (id = permit.id)
+    aging_test.go:69:               Filter: (state = 'pending'::text)
+    aging_test.go:69:               Buffers: shared hit=3
+    aging_test.go:69: Planning:
+    aging_test.go:69:   Buffers: shared hit=166 read=3
+    aging_test.go:69: Planning Time: 0.776 ms
+    aging_test.go:69: Trigger audit on runs: time=0.026 calls=1
+    aging_test.go:69: Execution Time: 0.273 ms
+--- PASS: TestClaimPlan (0.16s)
+=== RUN   TestCheckerManifest
+expected=1 runs=1 invalid=0 missing_jobs=0 manifest_missing=0 expired=0 stale_rejected=0 p99_ms=2.77 deadline=infinity
+expected=1 runs=1 invalid=0 missing_jobs=0 manifest_missing=1 expired=0 stale_rejected=0 p99_ms=2.77 deadline=infinity
+--- PASS: TestCheckerManifest (0.03s)
+=== RUN   TestCheckerExpectRejections
+expected=1 runs=1 invalid=0 missing_jobs=0 manifest_missing=0 expired=0 stale_rejected=0 p99_ms=2.78 deadline=infinity
+expected=1 runs=1 invalid=0 missing_jobs=0 manifest_missing=0 expired=0 stale_rejected=1 p99_ms=2.78 deadline=infinity
+expected=1 runs=1 invalid=0 missing_jobs=0 manifest_missing=0 expired=0 stale_rejected=1 p99_ms=2.78 deadline=infinity
+--- PASS: TestCheckerExpectRejections (0.02s)
+=== RUN   TestCycleHTTP
+--- PASS: TestCycleHTTP (0.03s)
+=== RUN   TestDiamond
+--- PASS: TestDiamond (0.06s)
+=== RUN   TestChain50
+--- PASS: TestChain50 (0.17s)
+=== RUN   TestSchedulerEpochTransfer
+--- PASS: TestSchedulerEpochTransfer (0.02s)
+=== RUN   TestMovedShardCompletion
+--- PASS: TestMovedShardCompletion (0.02s)
+=== RUN   TestStaleFailure
+--- PASS: TestStaleFailure (0.02s)
+=== RUN   TestPreparedClaimEpoch
+--- PASS: TestPreparedClaimEpoch (0.02s)
+=== RUN   TestTenantCertificates
+--- PASS: TestTenantCertificates (0.04s)
+=== RUN   TestTLSFailsClosed
+--- PASS: TestTLSFailsClosed (0.00s)
+=== RUN   TestLowerTokenMetric
+--- PASS: TestLowerTokenMetric (0.03s)
+=== RUN   TestClaimPlanSelection
+--- PASS: TestClaimPlanSelection (0.02s)
+=== RUN   TestIdempotencyKey
+--- PASS: TestIdempotencyKey (0.03s)
+=== RUN   TestDuplicateCompletion
+--- PASS: TestDuplicateCompletion (0.02s)
+=== RUN   TestLiveShardTransfer
+2026/12/27 01:23:00 leader A
+2026/12/27 01:23:00 rebalanced 1
+2026/12/27 01:23:00 rebalanced 2
+    live_transfer_test.go:195: shard=2 owner=A->B epoch=1->2 B_start_to_map=343.595958ms join_gap_upper_bound=15.490458ms
+    live_transfer_test.go:204: A completion rejected while lease live: stale_shard_epoch; effects=0
+expected=1 runs=1 invalid=0 missing_jobs=0 manifest_missing=0 expired=1 stale_rejected=0 p99_ms=6.46 deadline=infinity
+    live_transfer_test.go:227: A cached claim returned no rows; B reclaimed run=1 token=2 effects=1
+2026/12/27 01:23:03 leader B
+2026/12/27 01:23:03 rebalanced 1
+    live_transfer_test.go:236: all 64 shards matched B in etcd and PostgreSQL; revoke_to_map=24.516375ms maximum_unowned_upper_bound=24.516375ms membership_TTL=5s
+2026/12/27 01:23:04 leadership expired
+2026/12/27 01:23:04 leadership expired
+2026/12/27 01:23:04 membership expired
+--- PASS: TestLiveShardTransfer (4.89s)
+=== RUN   TestRejectionAndLagMetrics
+--- PASS: TestRejectionAndLagMetrics (0.02s)
+=== RUN   TestSingle
+--- PASS: TestSingle (0.02s)
+=== RUN   TestConcurrent
+--- PASS: TestConcurrent (0.16s)
+=== RUN   TestLease
+--- PASS: TestLease (0.38s)
+=== RUN   TestZombie
+PASS
+--- PASS: TestZombie (1.56s)
+=== RUN   TestBudget
+--- PASS: TestBudget (0.03s)
+=== RUN   TestRebalance
+--- PASS: TestRebalance (0.00s)
+=== RUN   TestDST
+--- PASS: TestDST (0.00s)
+=== RUN   TestCron
+--- PASS: TestCron (0.02s)
+=== RUN   TestFair
+--- PASS: TestFair (0.02s)
+=== RUN   TestAdmission
+--- PASS: TestAdmission (0.00s)
+=== RUN   TestDAG
+--- PASS: TestDAG (0.03s)
+=== RUN   TestAPI
+--- PASS: TestAPI (0.02s)
+=== RUN   TestChecker
+expected=1 runs=1 invalid=0 missing_jobs=0 manifest_missing=0 expired=0 stale_rejected=0 p99_ms=2.45 deadline=infinity
+expected=1 runs=1 invalid=1 missing_jobs=0 manifest_missing=0 expired=0 stale_rejected=0 p99_ms=2.45 deadline=infinity
+expected=1 runs=1 invalid=1 missing_jobs=0 manifest_missing=0 expired=0 stale_rejected=0 p99_ms=2.45 deadline=infinity
+expected=1 runs=0 invalid=1 missing_jobs=1 manifest_missing=0 expired=0 stale_rejected=0 p99_ms=0.00 deadline=infinity
+--- PASS: TestChecker (0.02s)
+=== RUN   TestWrongResult
+expected=1 runs=1 invalid=1 missing_jobs=0 manifest_missing=0 expired=0 stale_rejected=0 p99_ms=2.38 deadline=infinity
+--- PASS: TestWrongResult (0.02s)
+=== RUN   TestLateCompletion
+--- PASS: TestLateCompletion (0.02s)
+=== RUN   TestTraceContinuity
+    trace_test.go:51: name="submit" trace=15ea6b79b51b7aa51002397e93953a61 span=4c1ed244d022f448 parent=0000000000000000
+    trace_test.go:51: name="dispatch" trace=15ea6b79b51b7aa51002397e93953a61 span=2f0a5636b0d5a30b parent=4c1ed244d022f448
+    trace_test.go:51: name="execute and commit" trace=15ea6b79b51b7aa51002397e93953a61 span=34c4a4639f058070 parent=2f0a5636b0d5a30b
+expected=1 runs=1 invalid=0 missing_jobs=0 manifest_missing=0 expired=0 stale_rejected=0 p99_ms=15.32 deadline=infinity
+--- PASS: TestTraceContinuity (0.03s)
+PASS
+ok  	scheduler	9.772s
+?   	scheduler/rpc	[no test files]
