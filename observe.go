@@ -12,6 +12,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"strings"
 )
 
 func tracing(role string) {
@@ -33,16 +34,33 @@ func span(parent, name string, id int64) (string, func()) {
 	return carrier["traceparent"], func() { s.End() }
 }
 func (s Store) metrics(w http.ResponseWriter, r *http.Request) {
-	var depth, expired int64
-	var lag float64
-	e := s.QueryRow(`SELECT (SELECT count(*) FROM runs WHERE state='pending' AND available<=now()),
+	bounds := []string{"0.001", "0.005", "0.01", "0.025", "0.05", "0.1", "0.25", "0.5", "1", "2.5", "5", "10"}
+	var depth, expired, rejected, count int64
+	var lag, sum float64
+	dest := []any{&depth, &expired, &rejected, &lag, &sum, &count}
+	counts := make([]int64, len(bounds))
+	var filters []string
+	for i, b := range bounds {
+		filters = append(filters, "count(*) FILTER (WHERE delay <= "+b+")")
+		dest = append(dest, &counts[i])
+	}
+	// Keep the rolling gauge separate from the cumulative histogram.
+	e := s.QueryRowContext(r.Context(), `SELECT
+(SELECT count(*) FROM runs WHERE state='pending' AND available<=now()),
 (SELECT count(*) FROM events WHERE kind='expired'),
-coalesce(percentile_cont(.99) WITHIN GROUP(ORDER BY extract(epoch FROM started-scheduled_for)),0)
-FROM runs WHERE started>now()-interval '5 minutes'`).Scan(&depth, &expired, &lag)
+(SELECT count(*) FROM events WHERE kind='rejected'),
+coalesce(percentile_cont(.99) WITHIN GROUP(ORDER BY delay) FILTER(WHERE started>now()-interval '5 minutes'),0),
+coalesce(sum(delay),0),count(*),`+strings.Join(filters, ",")+`
+FROM (SELECT started,extract(epoch FROM started-scheduled_for) AS delay FROM runs WHERE started IS NOT NULL) samples`).Scan(dest...)
 	if e != nil {
 		http.Error(w, e.Error(), 500)
 		return
 	}
 	w.Header().Set("Content-Type", "text/plain; version=0.0.4")
 	fmt.Fprintf(w, "scheduler_queue_depth %d\nscheduler_lease_expirations_total %d\nscheduler_lag_p99_seconds %f\n", depth, expired, lag)
+	fmt.Fprintf(w, "# TYPE stale_fence_rejections_total counter\nstale_fence_rejections_total %d\n# TYPE scheduling_lag_seconds histogram\n", rejected)
+	for i, b := range bounds {
+		fmt.Fprintf(w, "scheduling_lag_seconds_bucket{le=%q} %d\n", b, counts[i])
+	}
+	fmt.Fprintf(w, "scheduling_lag_seconds_bucket{le=\"+Inf\"} %d\nscheduling_lag_seconds_sum %g\nscheduling_lag_seconds_count %d\n", count, sum, count)
 }
