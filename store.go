@@ -35,7 +35,11 @@ func (s Store) renew(c Claim, start bool) error {
 // Diagnostic only. Authority always uses PostgreSQL time.
 var workerOffset time.Duration
 
-func (s Store) complete(c Claim, result string) error {
+func (s Store) complete(c Claim, result string) error { return s.report(c, &result) }
+func (s Store) fail(c Claim) error                    { return s.report(c, nil) }
+
+// Lock before checking the lease so rejections record the token we observed.
+func (s Store) report(c Claim, result *string) error {
 	tx, e := s.Begin()
 	if e != nil {
 		return e
@@ -45,7 +49,12 @@ func (s Store) complete(c Claim, result string) error {
 	if e = tx.QueryRow("SELECT fencing_token FROM runs WHERE id=$1 FOR UPDATE", c.ID).Scan(&token); e != nil {
 		return e
 	}
-	r, e := tx.Exec(`UPDATE runs SET state='done',finished=clock_timestamp(),lease_expiry=NULL WHERE id=$1 AND fencing_token=$2 AND state='running' AND lease_expiry>clock_timestamp()`, c.ID, c.Token)
+	var r sql.Result
+	if result == nil {
+		r, e = tx.Exec(retrySQL+`r.id=$1 AND r.fencing_token=$2 AND r.state='running' AND lease_expiry>clock_timestamp()`, c.ID, c.Token)
+	} else {
+		r, e = tx.Exec(`UPDATE runs SET state='done',finished=clock_timestamp(),lease_expiry=NULL WHERE id=$1 AND fencing_token=$2 AND state='running' AND lease_expiry>clock_timestamp()`, c.ID, c.Token)
+	}
 	if e != nil {
 		return e
 	}
@@ -59,9 +68,11 @@ func (s Store) complete(c Claim, result string) error {
 		}
 		return sql.ErrNoRows
 	}
-	_, e = tx.Exec("INSERT INTO effects VALUES($1,$2,$3,$4)", c.ID, c.Token, result, time.Now().Add(workerOffset))
-	if e != nil {
-		return e
+	if result != nil {
+		_, e = tx.Exec("INSERT INTO effects VALUES($1,$2,$3,$4)", c.ID, c.Token, result, time.Now().Add(workerOffset))
+		if e != nil {
+			return e
+		}
 	}
 	return tx.Commit()
 }
@@ -73,10 +84,6 @@ const retrySQL = `UPDATE runs r SET
  available=clock_timestamp()+interval '100 ms' * power(2,least(9,r.attempt-1))*(0.5+random()),
  lease_expiry=NULL FROM jobs j WHERE r.job_id=j.id AND `
 
-func (s Store) fail(c Claim) error {
-	_, e := s.Exec(retrySQL+`r.id=$1 AND r.fencing_token=$2 AND r.state='running' AND lease_expiry>clock_timestamp()`, c.ID, c.Token)
-	return e
-}
 func (s Store) reap() error {
 	_, e := s.Exec(retrySQL + `r.id IN (SELECT id FROM runs WHERE state IN ('leased','running') AND lease_expiry<=now() LIMIT 256 FOR UPDATE SKIP LOCKED) AND r.lease_expiry<=now()`)
 	return e

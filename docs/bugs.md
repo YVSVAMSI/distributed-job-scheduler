@@ -19,3 +19,7 @@ Adding a job join to check result text made an unqualified created column ambigu
 ## Importing Docker images into kind
 
 A multi-platform image import failed with a missing content digest. Saving only the host platform and loading that archive worked. During initial startup the migration Job retried while the database volume was being provisioned. API readiness stayed false until the schema was queryable.
+
+## Stale failure reports returned success
+
+TestStaleFailure reproduced a nil error after another attempt reclaimed the run. The guarded update matched no rows. Both result paths now lock the run, inspect the affected count and commit a rejection event before returning sql.ErrNoRows.
