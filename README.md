@@ -117,11 +117,11 @@ GET returns the definition and latest 100 runs. DELETE cancels future and unfini
 
 ## Reproduce the failure test
 
-**Pending.** Historical chaos figures are [from commit e0d1e9c, raw log not retained](docs/evidence/CHAOS-PENDING.md). The revised fault workload has not been run. The deterministic [worker suspension test](store_test.go) is included in the race suite.
+**Verified on [dcbca60622d19882afb7c45d7cabf5290a689308](docs/evidence/CHAOS-dcbca60622d19882afb7c45d7cabf5290a689308.md).** The SIGSTOP fencing test passed its verbose race run and all five repeats. Both local chaos runs completed all 120 jobs with zero invariant violations. The offline checker counted 13 stale rejections for seed 42 and 22 for seed 7. Both runs included a Toxiproxy partition.
 
-The [older race log](docs/evidence/tests-3493415.txt) contains the suspension test. The current verification excludes `TestZombie` because it sends `SIGSTOP`.
+The [earlier summary](docs/chaos.txt) is from commit e0d1e9c, raw log not retained. The verification above has separate lab and checker transcripts for each seed.
 
-The native lab requires a Unix host with Go, a C compiler, Python, PostgreSQL tools and etcd. Follow the [fault injection instructions](docs/evidence/CHAOS-PENDING.md) only in an isolated environment where terminating test processes is permitted. The script kills the elected leader and a worker, pauses another worker and can interrupt gRPC with Toxiproxy. It alters diagnostic timestamps only. The host clock stays unchanged.
+The native lab requires a Unix host with Go, a C compiler, Python, PostgreSQL tools and etcd. Follow the [fault injection instructions](docs/evidence/CHAOS-dcbca60622d19882afb7c45d7cabf5290a689308.md) only in an isolated environment where terminating test processes is permitted. The script kills the elected leader and a worker, pauses another worker and can interrupt gRPC with Toxiproxy. It alters diagnostic timestamps only. The host clock stays unchanged.
 
 The harness passes `--manifest` to the [checker](docs/checker.md) so missing IDs fail even when counts match. For fault runs, `--expect-rejections` requires a lower-token rejection. A run with no observed stale writes cannot pass that check.
 

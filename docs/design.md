@@ -20,7 +20,7 @@ flowchart LR
 - **Delivery.** This is an at-least-once execution model with bounded retries. Within budget the scheduler redelivers after an expired lease. Progress depends on PostgreSQL, etcd, working connections, fair polling and available workers. Even a dispatch lost before execution consumes an attempt when its lease expires. A run can therefore reach the dead state without a successful handler invocation. Cancellation also stops delivery.
 - **Effects.** Each run ID is a primary key in the effects table. A successful completion commits the run and the effect atomically. An obsolete token, obsolete shard epoch, expired lease or terminal state blocks the write. An external side effect can occur before a process dies. The destination must deduplicate by run ID and, when overwrites matter, enforce fencing independently.
 - **Ownership.** Shard epochs fence stale schedulers after a committed transfer. The run fencing token changes on each claim, including retries under an unchanged owner. A scheduler can still act between membership expiry and the database transfer. The actual handoff boundary is the PostgreSQL commit.
-- **Availability.** The lab runs a single PostgreSQL server and a single etcd member. Neither PostgreSQL failover nor etcd failover has been tested. The live transfer fixture changes scheduler membership on a healthy etcd member. The process-killing chaos run remains [pending](evidence/CHAOS-PENDING.md).
+- **Availability.** The lab runs a single PostgreSQL server and a single etcd member. Neither PostgreSQL failover nor etcd failover has been tested. The live transfer fixture changes scheduler membership on a healthy etcd member. [Local process-failure verification](evidence/CHAOS-dcbca60622d19882afb7c45d7cabf5290a689308.md) covers scheduler and worker faults with healthy storage.
 
 ## What survives a crash
 
@@ -63,7 +63,7 @@ The scheduling histogram counts first starts across retained runs. The existing 
 
 A backend error can roll back an attempted report before an audit record commits. The checker reasons over recorded events and the supplied manifest. It cannot prove that every network request reached the database or that a missing cron instant was ever materialized.
 
-Migrate before starting the new binaries and drain older schedulers and workers first. The etcd map encoding changed. Reusing a mixed-version cluster can bypass checks in older code. Configuration and timing constants are captured in [the settings record](evidence/config.txt). The [historical race log](evidence/tests-3493415.txt) includes a worker pause. Current verification excludes that test.
+Migrate before starting the new binaries and drain older schedulers and workers first. The etcd map encoding changed. Reusing a mixed-version cluster can bypass checks in older code. Configuration and timing constants are captured in [the settings record](evidence/config.txt). The [historical race log](evidence/tests-3493415.txt) includes a worker pause. The [latest SIGSTOP repeats](evidence/zombie-repeat-dcbca60622d19882afb7c45d7cabf5290a689308.txt) also passed.
 
 ### Live ownership observation
 
@@ -77,7 +77,7 @@ The join measurement spans the start of the last confirmed all-A observation thr
 |---|---|
 | Live etcd membership change | [Scheduler join and explicit session revocation](evidence/shard-transfer-live.txt) exercise a real election, map change, expired run reclamation and stale-epoch rejection. Only scheduler membership changes. |
 | Deterministic database faults | [Controlled snapshots](../epoch_test.go) exercise stale scheduler claims. [Store tests](../store_test.go) cover expiry before reclaim and corrupted audit records. The live transfer also controls exactly when claims and completions are attempted. |
-| Live process kill or partition | Pending for this revision. The [historical summary](chaos.txt) predates the epoch changes. No forced process crash, SIGSTOP or Toxiproxy workload was run in the current verification. Diagnostic timestamp offsets in the harness would not change host time. |
+| Live process kill or partition | The [verified local workloads](evidence/CHAOS-dcbca60622d19882afb7c45d7cabf5290a689308.md) killed a scheduler leader and worker, paused and resumed a worker and interrupted gRPC through Toxiproxy. Diagnostic timestamps were offset while the host clock remained unchanged. |
 | HTTP deployment path | The [Compose](evidence/compose-smoke.txt) and [kind](evidence/k8s-smoke.txt) smoke runs exercise retry, dependency ordering and cron cancellation. Only the isolated local topology was tested. |
 | Throughput | [Matched native reruns and controls](evidence/REGRESSION-NOTE.md) measure a short local workload. No million-job simultaneous dispatch, PostgreSQL failover or etcd quorum loss test was run. |
 

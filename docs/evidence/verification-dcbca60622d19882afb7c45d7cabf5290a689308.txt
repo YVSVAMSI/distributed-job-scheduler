@@ -1,0 +1,15 @@
+python3 scripts/verify-docs.py
+Verified documentation links and contract coverage
+Verified live, deterministic and pending scope
+python3 scripts/verify-evidence.py
+76360af566acff97d5a06e54f0b3d8a498fa8909
+76360af566acff97d5a06e54f0b3d8a498fa8909
+76360af566acff97d5a06e54f0b3d8a498fa8909
+docs/evidence/3000-rerun-1.txt verified
+docs/evidence/3000-rerun-2.txt verified
+docs/evidence/10000-rerun-1.txt verified
+docs/evidence/10000-rerun-2.txt verified
+compose smoke transcript verified
+k8s smoke transcript verified
+Verified benchmark and storage evidence
+Verified live transfer, deployment transcripts and all rerun rows

@@ -1,0 +1,18 @@
+waiting for server to start.... done
+server started
+go vet ./...
+go test -count=1 -race ./...
+ok  	scheduler	10.140s
+?   	scheduler/rpc	[no test files]
+go build -o scheduler .
+demo_bb683ac72178 submitted 120
+SIGKILL leader 0 and worker 32414 SIGSTOP 32416
+Partition /w2
+SIGCONT 32416
+elapsed=8.702s throughput=13.8/s
+expected=120 runs=120 invalid=0 missing_jobs=0 manifest_missing=0 expired=119 stale_rejected=22 p99_ms=99.97 deadline=2026-12-27 00:44:05.505021+05:30
+Retained SQL schema and logs: demo_bb683ac72178 .local/demo_bb683ac72178
+waiting for server to shut down.... done
+server stopped
+Database retained at /tmp/scheduler.hpToJKhq/db
+Lab exit status: 0

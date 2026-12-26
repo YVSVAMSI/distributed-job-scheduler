@@ -1,0 +1,32 @@
+dcbca60622d19882afb7c45d7cabf5290a689308
+On branch main
+Your branch is ahead of 'origin/main' by 17 commits.
+  (use "git push" to publish your local commits)
+
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+	docs/evidence/environment-dcbca60622d19882afb7c45d7cabf5290a689308.txt
+
+nothing added to commit but untracked files present (use "git add" to track)
+pgrep -fl scheduler (repository matches)
+pgrep -fl worker (repository matches)
+Darwin Bunnys-MacBook-Air.local 27.3.0 Darwin Kernel Version 27.3.0: Sat Nov 14 16:59:08 PST 2026; root:xnu-13432.61.2~6/RELEASE_ARM64_T8112 arm64
+sysctl: unknown oid 'machine.cpu.brand_string'
+Apple M2
+8589934592
+8
+ProductName:		macOS
+ProductVersion:		27.3
+BuildVersion:		26C62
+go version go1.27.5 darwin/arm64
+postgres (PostgreSQL) 16.14
+etcd Version: 3.7.1
+Git SHA: 5e7fd0d
+Go Version: go1.26.5
+Go OS/Arch: darwin/arm64
+-rwxr-xr-x@ 1 bunnyyvs  staff  16881394 Dec 26 21:19 .local/bin/server
+PostgreSQL 16.14 on x86_64-apple-darwin24.6.0, compiled by Apple clang version 17.0.0 (clang-1700.6.3.2), 64-bit
+Post-workload process check
+pgrep -fl scheduler (repository matches)
+pgrep -fl worker (repository matches)
+Other lab processes matching retained schema names or server directories

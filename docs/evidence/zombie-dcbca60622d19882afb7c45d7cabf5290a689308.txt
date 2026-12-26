@@ -1,0 +1,7 @@
+=== RUN   TestZombie
+PASS
+--- PASS: TestZombie (1.60s)
+PASS
+ok  	scheduler	3.465s
+?   	scheduler/rpc	[no test files]
+Verbose exit status: 0

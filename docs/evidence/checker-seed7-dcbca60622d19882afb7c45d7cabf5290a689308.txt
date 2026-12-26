@@ -1,0 +1,17 @@
+Seed 7 schema demo_bb683ac72178 retained database /tmp/scheduler.hpToJKhq/db
+waiting for server to start.... done
+server started
+expected=120 runs=120 invalid=0 missing_jobs=0 manifest_missing=0 expired=119 stale_rejected=22 p99_ms=99.97 deadline=2026-12-27 00:44:05.505021+05:30
+Checker exit code: 0
+current_schema|version
+demo_bb683ac72178|PostgreSQL 16.14 on x86_64-apple-darwin24.6.0, compiled by Apple clang version 17.0.0 (clang-1700.6.3.2), 64-bit
+(1 row)
+reason|count
+stale_run_token|22
+state_or_expiry|17
+(2 rows)
+effects|offset_over_7000_seconds
+120|120
+(1 row)
+waiting for server to shut down.... done
+server stopped
