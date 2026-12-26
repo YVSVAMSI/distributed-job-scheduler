@@ -1,0 +1,12 @@
+syntax = "proto3";
+package dispatch;
+option go_package = "scheduler/rpc";
+service Worker {
+  rpc Execute(Ticket) returns (Ack);
+}
+message Ticket {
+  int64 run_id = 1;
+  int64 token = 2;
+  string traceparent = 3;
+}
+message Ack {}

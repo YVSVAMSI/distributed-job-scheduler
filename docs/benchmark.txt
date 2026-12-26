@@ -1,0 +1,4 @@
+demo_93bc952e073c submitted 10000
+elapsed=8.951s throughput=1117.2/s
+expected=10000 runs=10000 invalid=0 missing_jobs=0 expired=0 stale_rejected=0 p99_ms=183.73 deadline=2026-12-26 21:25:12.700628+05:30
+Retained SQL schema and logs: demo_93bc952e073c .local/demo_93bc952e073c

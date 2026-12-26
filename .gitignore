@@ -1,0 +1,5 @@
+.local/
+/scheduler
+/job-scheduler.zip
+__pycache__/
+.DS_Store

@@ -1,0 +1,82 @@
+Timing is on.
+BEGIN
+Time: 1.872 ms
+CREATE SCHEMA
+Time: 1.098 ms
+SET
+Time: 0.174 ms
+CREATE TABLE
+Time: 7.918 ms
+CREATE TABLE
+Time: 3.695 ms
+CREATE INDEX
+Time: 1.120 ms
+CREATE INDEX
+Time: 0.918 ms
+CREATE TABLE
+Time: 2.174 ms
+CREATE INDEX
+Time: 0.601 ms
+CREATE FUNCTION
+Time: 5.908 ms
+CREATE TRIGGER
+Time: 0.177 ms
+CREATE TABLE
+Time: 2.042 ms
+CREATE INDEX
+Time: 0.370 ms
+CREATE TABLE
+Time: 1.889 ms
+CREATE FUNCTION
+Time: 0.213 ms
+CREATE TRIGGER
+Time: 0.107 ms
+CREATE INDEX
+Time: 0.960 ms
+CREATE TABLE
+Time: 1.217 ms
+CREATE INDEX
+Time: 0.698 ms
+CREATE INDEX
+Time: 0.354 ms
+CREATE INDEX
+Time: 0.742 ms
+INSERT 0 1
+Time: 1.704 ms
+ALTER TABLE
+Time: 0.118 ms
+INSERT 0 10000000
+Time: 137686.987 ms (02:17.687)
+SET CONSTRAINTS
+Time: 2.491 ms
+ALTER TABLE
+Time: 4.248 ms
+INSERT 0 1
+Time: 17.506 ms
+ANALYZE
+Time: 2312.747 ms (00:02.313)
+  count   | pg_size_pretty
+----------+----------------
+ 10000001 | 2578 MB
+(1 row)
+
+Time: 2812.781 ms (00:02.813)
+                                                       QUERY PLAN
+-------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.13..5.91 rows=1 width=26) (actual time=0.023..0.023 rows=1 loops=1)
+   Buffers: shared hit=3
+   ->  LockRows  (cost=0.13..5.91 rows=1 width=26) (actual time=0.023..0.023 rows=1 loops=1)
+         Buffers: shared hit=3
+         ->  Index Scan using ready on runs  (cost=0.13..5.90 rows=1 width=26) (actual time=0.008..0.008 rows=1 loops=1)
+               Index Cond: ((tenant = 'archive'::text) AND (available <= now()))
+               Filter: (state = 'pending'::text)
+               Buffers: shared hit=2
+ Planning:
+   Buffers: shared hit=38
+ Planning Time: 1.050 ms
+ Execution Time: 0.205 ms
+(12 rows)
+
+Time: 3.812 ms
+ROLLBACK
+Time: 189.613 ms

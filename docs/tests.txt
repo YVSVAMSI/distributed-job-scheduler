@@ -1,0 +1,39 @@
+=== RUN   TestSingle
+--- PASS: TestSingle (0.07s)
+=== RUN   TestConcurrent
+--- PASS: TestConcurrent (0.14s)
+=== RUN   TestLease
+--- PASS: TestLease (0.37s)
+=== RUN   TestZombie
+PASS
+--- PASS: TestZombie (1.54s)
+=== RUN   TestBudget
+--- PASS: TestBudget (0.03s)
+=== RUN   TestRebalance
+--- PASS: TestRebalance (0.00s)
+=== RUN   TestDST
+--- PASS: TestDST (0.00s)
+=== RUN   TestCron
+--- PASS: TestCron (0.03s)
+=== RUN   TestFair
+--- PASS: TestFair (0.02s)
+=== RUN   TestAdmission
+--- PASS: TestAdmission (0.00s)
+=== RUN   TestDAG
+--- PASS: TestDAG (0.02s)
+=== RUN   TestAPI
+--- PASS: TestAPI (0.02s)
+=== RUN   TestChecker
+expected=1 runs=1 invalid=0 missing_jobs=0 expired=0 stale_rejected=0 p99_ms=3.22 deadline=infinity
+expected=1 runs=1 invalid=1 missing_jobs=0 expired=0 stale_rejected=0 p99_ms=3.22 deadline=infinity
+expected=1 runs=1 invalid=1 missing_jobs=0 expired=0 stale_rejected=0 p99_ms=3.22 deadline=infinity
+expected=1 runs=0 invalid=1 missing_jobs=1 expired=0 stale_rejected=0 p99_ms=0.00 deadline=infinity
+--- PASS: TestChecker (0.03s)
+=== RUN   TestWrongResult
+expected=1 runs=1 invalid=1 missing_jobs=0 expired=0 stale_rejected=0 p99_ms=2.13 deadline=infinity
+--- PASS: TestWrongResult (0.02s)
+=== RUN   TestLateCompletion
+--- PASS: TestLateCompletion (0.02s)
+PASS
+ok  	scheduler	3.954s
+?   	scheduler/rpc	[no test files]

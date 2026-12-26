@@ -1,0 +1,21 @@
+# Bugs I hit
+
+## PostgreSQL connection exhaustion
+
+The first 10-scheduler, 10-worker benchmark failed during submission. PostgreSQL reported too many clients. Eight connections per process allowed 168 across those processes and the API alone. I lowered the default to four and exposed DB_POOL. The 24-process benchmark used three each. Budget connections across all replicas, including maintenance and administrative traffic.
+
+## A paused process can miss the completion race
+
+The original chaos run recorded zero stale completion attempts. On resume an overdue heartbeat could fire first and abort the handler. The worker now checks the monotonic task deadline before another renewal. Finished work attempts a fenced commit. The deterministic subprocess test also pauses one writer, reclaims the run, commits a replacement and resumes the first writer.
+
+## Two clients interpreted the same DSN differently
+
+Go's PostgreSQL driver accepted a direct search_path setting. The psql observer rejected it after submission. Passing options=-csearch_path=... made both clients observe the same isolated schema.
+
+## Error handling in negative tests
+
+Adding a job join to check result text made an unqualified created column ambiguous. A positive checker test caught the SQL failure. The negative tests now require the specific invariant error so a broken query cannot masquerade as successful corruption detection.
+
+## Importing Docker images into kind
+
+A multi-platform image import failed with a missing content digest. Saving only the host platform and loading that archive worked. During initial startup the migration Job retried while the database volume was being provisioned. API readiness stayed false until the schema was queryable.

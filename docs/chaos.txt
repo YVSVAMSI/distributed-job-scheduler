@@ -1,0 +1,7 @@
+demo_a1be739a8294 submitted 120
+SIGKILL leader 0 and worker 46348 SIGSTOP 46350
+Partition /w2
+SIGCONT 46350
+elapsed=6.974s throughput=17.2/s
+expected=120 runs=120 invalid=0 missing_jobs=0 expired=170 stale_rejected=28 p99_ms=4318.36 deadline=2026-12-26 21:24:58.01476+05:30
+Retained SQL schema and logs: demo_a1be739a8294 .local/demo_a1be739a8294
