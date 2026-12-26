@@ -19,3 +19,11 @@ for term in ("at-least-once", "PostgreSQL failover", "etcd failover", "run ID", 
 assert "from commit e0d1e9c, raw log not retained" in readme
 assert "Both Compose and local Kubernetes passed" not in readme
 print("Verified documentation links and contract coverage")
+
+for name in ("shard-transfer-live.txt", "compose-smoke.txt", "k8s-smoke.txt",
+             "machine.txt", "REGRESSION-NOTE.md"):
+    assert "docs/evidence/"+name in readme, name
+for phrase in ("million-job simultaneous dispatch", "etcd quorum loss", "process kill"):
+    assert phrase in design, phrase
+assert "Compose and kind were not rerun" not in readme
+print("Verified live, deterministic and pending scope")

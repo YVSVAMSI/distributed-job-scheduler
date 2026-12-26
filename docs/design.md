@@ -20,7 +20,7 @@ flowchart LR
 - **Delivery.** This is an at-least-once execution model with bounded retries. Within budget the scheduler redelivers after an expired lease. Progress depends on PostgreSQL, etcd, working connections, fair polling and available workers. Even a dispatch lost before execution consumes an attempt when its lease expires. A run can therefore reach the dead state without a successful handler invocation. Cancellation also stops delivery.
 - **Effects.** Each run ID is a primary key in the effects table. A successful completion commits the run and the effect atomically. An obsolete token, obsolete shard epoch, expired lease or terminal state blocks the write. An external side effect can occur before a process dies. The destination must deduplicate by run ID and, when overwrites matter, enforce fencing independently.
 - **Ownership.** Shard epochs fence stale schedulers after a committed transfer. The run fencing token changes on each claim, including retries under an unchanged owner. A scheduler can still act between membership expiry and the database transfer. The actual handoff boundary is the PostgreSQL commit.
-- **Availability.** The lab runs a single PostgreSQL server and a single etcd member. Neither PostgreSQL failover nor etcd failover has been tested. The deterministic transfer fixture exercises scheduler claim loops against the database with controlled routing snapshots. The process-killing chaos run remains [pending](evidence/CHAOS-PENDING.md).
+- **Availability.** The lab runs a single PostgreSQL server and a single etcd member. Neither PostgreSQL failover nor etcd failover has been tested. The live transfer fixture changes scheduler membership on a healthy etcd member. The process-killing chaos run remains [pending](evidence/CHAOS-PENDING.md).
 
 ## What survives a crash
 
@@ -28,7 +28,7 @@ Submission commits the job and its one-time run together. A scheduled job stores
 
 1. An etcd session registers each process. Scheduler candidates campaign under a common prefix. The winner first records changes in PostgreSQL and then publishes a leased JSON array of owners and epochs using a transaction that checks its election key's creation revision. Rendezvous hashing picks one scheduler per shard. A lost session causes process exit. A supervisor can restart it.
 2. Every scheduler polls the map and worker registrations. An old scheduler may briefly act on a stale map. The claim checks shard and epoch together, taking a shared lock on the matching generation. Global maintenance loops also use database coordination so a single unavailable leader cannot strand cron cursors or leases indefinitely.
-3. The claim statement locks a tenant and a pending row with `SKIP LOCKED`, reserves the next tenant slot, increments the attempt and token, then returns the ticket. No lock spans an RPC. A duplicate ticket can make the leased-to-running transition only once.
+3. The claim statement locks a tenant and a pending row with `SKIP LOCKED`, reserves the next tenant slot, increments the attempt and token, then returns the ticket. The claim releases its locks before the worker RPC. A duplicate ticket can make the leased-to-running transition only once.
 4. A worker renews every third of the lease. PostgreSQL evaluates lease times. Heartbeats, failures and completion check state, token and shard epoch. A completion locks the run before examining the current token, checks expiry again, then commits the result, state and audit event together. It logs rejections in a committed transaction. An expired lease alone suffices to refuse a result before another worker claims it.
 5. If dispatch or its acknowledgement disappears, the lease remains recoverable. Reapers lock up to 256 expired rows. Retry delay is 100 ms times 2 to the power of the previous failure count, capped at exponent 9, with a 0.5–1.5 multiplier. Exhaustion produces `dead`. Explicit worker overload before execution refunds the attempt and preserves the increased token.
 6. Cancellation clears the cron cursor and revokes unfinished runs. It cannot undo an already committed effect. Dependency edges point to existing one-time jobs of the same tenant. This prevents cycles by construction. All parents must succeed. A dead or cancelled parent cancels blocked descendants on subsequent maintenance passes.
@@ -55,7 +55,7 @@ PostgreSQL stores a durable owner and epoch per shard. The elected leader serial
 
 Claims share-lock the matching epoch row in the SKIP LOCKED statement. This orders a claim against a committed ownership transfer. Old schedulers cannot claim moved shards using an obsolete map. Completion holds the same lock through effect insertion. Old leases stop renewing and expire for recovery. An interrupted attempt consumes retry budget. Run-level fencing remains the final safety net for competing attempts within an epoch.
 
-The transfer test drives two scheduler claim loops with deterministic ownership snapshots against real PostgreSQL. It isolates the map handoff from etcd timing. The benchmark exercises live etcd elections. There is no cross-store atomic commit or independent per-shard etcd lease.
+The separate deterministic transfer test drives two scheduler claim loops with deterministic ownership snapshots against real PostgreSQL. It isolates the map handoff from etcd timing. The benchmark exercises live etcd elections. There is no cross-store atomic commit or independent per-shard etcd lease.
 
 ## Operational observations
 
@@ -63,10 +63,22 @@ The scheduling histogram counts first starts across retained runs. The existing 
 
 A backend error can roll back an attempted report before an audit record commits. The checker reasons over recorded events and the supplied manifest. It cannot prove that every network request reached the database or that a missing cron instant was ever materialized.
 
-Migrate before starting the new binaries and drain older schedulers and workers first. The etcd map encoding changed. Reusing a mixed-version cluster can bypass checks in older code. Configuration and timing constants are captured in [the settings record](evidence/config.txt). The [race suite](evidence/tests-3493415.txt) exercises the worker pause, multi-parent handling, aging and submission races.
+Migrate before starting the new binaries and drain older schedulers and workers first. The etcd map encoding changed. Reusing a mixed-version cluster can bypass checks in older code. Configuration and timing constants are captured in [the settings record](evidence/config.txt). The [historical race log](evidence/tests-3493415.txt) includes a worker pause. Current verification excludes that test.
 
 ### Live ownership observation
 
 [Live shard transfer](evidence/shard-transfer-live.txt) starts the same isolated etcd member as the benchmark and runs two scheduler processes with normal membership, elections, publication and database reaping. With no worker registered, the test drives the production claim method inside each scheduler over a pipe. It holds the initial routing snapshot for a stale retry and calls the store's worker methods directly. This separates epoch validation from gRPC timing.
 
 The join measurement spans the start of the last confirmed all-A observation through agreement of all database epochs and the split etcd map. The removal measurement starts immediately before requesting lease revocation and ends when both stores show B everywhere. The maximum is a conservative upper bound on an ownership gap, including polling and request latency. It measures a clean membership transition with a healthy etcd member. It does not measure worker dispatch time or waiting for a disconnected session to expire.
+
+## Verification boundaries
+
+| Scenario | Evidence and scope |
+|---|---|
+| Live etcd membership change | [Scheduler join and explicit session revocation](evidence/shard-transfer-live.txt) exercise a real election, map change, expired run reclamation and stale-epoch rejection. Only scheduler membership changes. |
+| Deterministic database faults | [Controlled snapshots](../epoch_test.go) exercise stale scheduler claims. [Store tests](../store_test.go) cover expiry before reclaim and corrupted audit records. The live transfer also controls exactly when claims and completions are attempted. |
+| Live process kill or partition | Pending for this revision. The [historical summary](chaos.txt) predates the epoch changes. No forced process crash, SIGSTOP or Toxiproxy workload was run in the current verification. Diagnostic timestamp offsets in the harness would not change host time. |
+| HTTP deployment path | The [Compose](evidence/compose-smoke.txt) and [kind](evidence/k8s-smoke.txt) smoke runs exercise retry, dependency ordering and cron cancellation. Only the isolated local topology was tested. |
+| Throughput | [Matched native reruns and controls](evidence/REGRESSION-NOTE.md) measure a short local workload. No million-job simultaneous dispatch, PostgreSQL failover or etcd quorum loss test was run. |
+
+The recorded benchmark SHA names the final scheduler and benchmark driver source. Later commits add scripts, verification records and documentation. The verification script checks those source paths against that revision. Raw measurements cannot include the Git hash of a commit that contains those same bytes.

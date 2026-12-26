@@ -2,7 +2,7 @@
 
 A Go service that schedules one-time and recurring jobs across a cluster of workers. PostgreSQL rejects writes from expired workers. Schedulers recover unfinished runs while retry budget remains.
 
-[Race suite](docs/evidence/tests-3493415.txt) · [Trace continuity](docs/trace-check.txt) · [Claim plan](docs/claim-plan.txt) · [How to verify the results](docs/evidence/README.md)
+[Live handoff](docs/evidence/shard-transfer-live.txt) · [Tests, trace and claim plan](docs/evidence/tests-3493415.txt) · [How to verify the results](docs/evidence/README.md)
 
 [Architecture](#architecture) · [Performance](#performance) · [Quick start](#quick-start) · [Reproduce the failure test](#reproduce-the-failure-test) · [Design decisions](docs/design.md)
 
@@ -17,7 +17,7 @@ A Go service that schedules one-time and recurring jobs across a cluster of work
 
 All four runs completed with zero missing IDs, invalid results or expired leases on [one Apple Silicon Mac](docs/evidence/machine.txt) using zero-duration handlers. See [methodology](#benchmark-methodology) and the [comparison with previous revisions](docs/evidence/REGRESSION-NOTE.md). The p99 measures time to the first worker start.
 
-**Storage probe** · [PostgreSQL output and query plan](docs/evidence/storage.txt) show 10,000,001 rows occupying 2644 MB with indexes. A warm-cache lookup for one pending run amid synthetic history took 0.020 ms. This measures a single lookup. The [full claim plan](docs/claim-plan.txt) includes tenant selection, epoch validation and the guarded update.
+**Storage probe** · [PostgreSQL output and query plan](docs/evidence/storage.txt) show 10,000,001 rows occupying 2644 MB with indexes. A warm-cache lookup for one pending run amid synthetic history took 0.020 ms. This measures a single lookup. The [full claim plan in the race log](docs/evidence/tests-3493415.txt) includes tenant selection, epoch validation and the guarded update.
 
 ## Architecture
 
@@ -33,9 +33,11 @@ flowchart LR
     I[Invariant checker] -->|Audit history| P
 ```
 
-**Two checks protect each result.** The etcd leader assigns shards. A committed ownership change advances the shard epoch in PostgreSQL. A scheduler holding an old epoch cannot claim a run in that shard. The [claim statement](claim.go) verifies the epoch, locks eligible work with `SKIP LOCKED` and increments the run’s fencing token.
+**Live handoff.** In the [two-scheduler test](docs/evidence/shard-transfer-live.txt), B took over shard 2. PostgreSQL rejected A’s completion before its lease expired. A could no longer claim with its cached epoch. B reclaimed the same run and wrote one effect. After A’s membership lease was revoked, all 64 assignments agreed across both stores within 19.37 ms. The larger of the two observation bounds was 29.55 ms against a 5 s membership lease. These bounds include polling time.
 
-If a paused worker resumes after another attempt takes over, its token is obsolete. The [reporting transaction](store.go) checks the token, the current shard epoch, the running state and lease expiry on the database clock. A rejected success or failure records an event. A successful completion commits the demo effect with the run in one transaction.
+**Two checks protect each result.** The scheduler elected through etcd assigns shards. A committed ownership change advances the shard epoch in PostgreSQL. A scheduler holding an old epoch cannot claim a run in that shard. The [claim statement](claim.go) verifies the epoch, locks eligible work with `SKIP LOCKED` and increments the run’s fencing token.
+
+If a paused worker resumes after another attempt takes over, its token is obsolete. The [reporting transaction](store.go) checks the token, the current shard epoch, the running state and lease expiry on the database clock. A guarded update that matches no current attempt records a rejection if the transaction commits. A successful completion commits the demo effect with the run in one transaction.
 
 **Execution can repeat.** The run ID deduplicates the local effect. External services must deduplicate that same ID. The [design](docs/design.md) describes the retry budget and conditions for progress.
 
@@ -47,11 +49,11 @@ If a paused worker resumes after another attempt takes over, its token is obsole
 | Traffic spikes | [Tenant rate limits and priority aging](claim.go), bounded worker concurrency, jittered dispatch and backpressure |
 | Retries | Renewable leases, exponential backoff with jitter, a per-job attempt budget and a terminal dead-letter state |
 | Time and dependencies | [Timezone-aware cron](cron.go) handles skipped and repeated local times. Submission checks for cycles. A child waits for all parents to succeed |
-| Observability | OpenTelemetry traces connect submission, dispatch and execution. Prometheus and Grafana track p99 delay, ready queue depth and expired leases |
+| Observability | An [in-memory exporter](docs/evidence/tests-3493415.txt) verifies the trace across submission, dispatch and execution. [Grafana configuration](deploy/dashboard.json) queries p99 delay, ready queue depth and expired leases |
 
-**Aging.** Within a tenant, runs waiting at least `AGING_WINDOW` (default `30s`) tie the highest priority. The oldest eligible aged run wins. This prevents newer arrivals from bypassing it. Queue length, rate limits and available workers still affect start time.
+**Aging.** Within a tenant and the scheduler’s eligible shards, runs waiting at least `AGING_WINDOW` (default `30s`) tie the highest priority. The oldest eligible aged run wins. This prevents newer arrivals from bypassing it. Queue length, rate limits and available workers still affect start time.
 
-**Metrics.** The [metrics endpoint](observe.go) retains the existing `scheduler_*` series and adds the cumulative `scheduling_lag_seconds` histogram and `stale_fence_rejections_total`. The counter includes every rejected report. The [offline checker](docs/checker.md) separately counts lower-token rejections.
+**Metrics.** The [metrics endpoint](observe.go) retains the existing `scheduler_*` series and adds the cumulative `scheduling_lag_seconds` histogram and `stale_fence_rejections_total`. The counter counts every recorded rejection, including expired leases and duplicate reports. The [offline checker](docs/checker.md) separately counts lower-token rejections.
 
 [Debugging notes](docs/bugs.md) describe connection budgeting, rejected failure reports and priority starvation. [Captured configuration](docs/evidence/config.txt) lists API limits, ports, workload settings and defaults.
 
@@ -67,7 +69,7 @@ curl -fsS --retry 15 --retry-connrefused --retry-delay 2 http://localhost:8080/m
 python3 scripts/smoke.py
 ```
 
-The [smoke test](scripts/smoke.py) submits a job that deliberately fails once, verifies its child starts only after the retry succeeds, then creates and cancels a cron schedule.
+The [smoke test](scripts/smoke.py) submits a job that deliberately fails once, verifies its child starts only after the retry succeeds, then creates and cancels a cron schedule. Both the [clean Compose deployment](docs/evidence/compose-smoke.txt) and [existing kind cluster](docs/evidence/k8s-smoke.txt) passed that test. The transcripts cover the API path. They do not verify UI rendering or trace ingestion by Jaeger.
 
 | Local service | What to inspect |
 |---|---|
@@ -117,6 +119,8 @@ GET returns the definition and latest 100 runs. DELETE cancels future and unfini
 
 **Pending.** Historical chaos figures are [from commit e0d1e9c, raw log not retained](docs/evidence/CHAOS-PENDING.md). The revised fault workload has not been run. The deterministic [worker suspension test](store_test.go) is included in the race suite.
 
+The [older race log](docs/evidence/tests-3493415.txt) contains the suspension test. The current verification excludes `TestZombie` because it sends `SIGSTOP`.
+
 The native lab requires a Unix host with Go, a C compiler, Python, PostgreSQL tools and etcd. Follow the [fault injection instructions](docs/evidence/CHAOS-PENDING.md) only in an isolated environment where terminating test processes is permitted. The script kills the elected leader and a worker, pauses another worker and can interrupt gRPC with Toxiproxy. It alters diagnostic timestamps only. The host clock stays unchanged.
 
 The harness passes `--manifest` to the [checker](docs/checker.md) so missing IDs fail even when counts match. For fault runs, `--expect-rejections` requires a lower-token rejection. A run with no observed stale writes cannot pass that check.
@@ -146,12 +150,12 @@ The recorded SHA identifies the scheduler source used by the measurement wrapper
 <details>
 <summary><strong>Run tests and individual Go services</strong></summary>
 
-Use a local PostgreSQL role with permission to create schemas. Native tests and the demo take keyword DSNs. Tests create and drop their own schemas. Plain go test skips database tests if TEST_DATABASE_URL is absent. The make target requires it.
+Use a local PostgreSQL role with permission to create schemas. Native tests and the demo take keyword DSNs. Tests create and drop their own schemas. The make target requires TEST_DATABASE_URL. Install etcd and Python on PATH for the live handoff test. Missing etcd causes an explicit skip. The command below excludes process suspension.
 
 ```sh
 export DATABASE_URL='host=127.0.0.1 dbname=postgres user=postgres sslmode=disable'
 export TEST_DATABASE_URL="$DATABASE_URL"
-make evidence
+GOFLAGS='-skip=^TestZombie$' make evidence
 make build
 python3 scripts/verify-evidence.py
 python3 scripts/verify-docs.py
@@ -161,10 +165,10 @@ Run verification from a checkout with full Git history. For manual processes run
 
 </details>
 
-[Local Kubernetes deployment instructions](docs/kind.md) cover the kind cluster, application image, migration Job and smoke test. This revision was verified with native processes. Compose and kind were not rerun.
+[Local Kubernetes deployment instructions](docs/kind.md) cover the kind cluster, application image, migration Job and smoke test. The smoke deployment used an isolated namespace on an existing cluster.
 
 ### Scope and trade-offs
 
-The local lab runs one PostgreSQL server and one etcd member. It uses demo credentials, plaintext gRPC and an unauthenticated HTTP API. Keep it on a trusted development machine. Production deployment would require replicated storage, authentication, tenant authorization and encrypted transport.
+The [local stack](compose.yaml) runs one PostgreSQL server and one etcd member. It uses demo credentials, plaintext gRPC and an unauthenticated HTTP API. Keep it on a trusted development machine. Production deployment would require replicated storage, authentication, tenant authorization and encrypted transport.
 
 [Design and rejected alternatives](docs/design.md) · [Invariant checker guide](docs/checker.md) · [Failure analysis](docs/bugs.md) · [Engineering Q&A](docs/interview.md)

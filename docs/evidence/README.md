@@ -1,15 +1,16 @@
 # Verification record
 
-The files in this directory are command output except for this index and the pending chaos notice. The hashes point to the measured source tree. A generated file cannot contain the hash of its own eventual commit. Measurement wrappers and evidence were added after the source they measured.
+Use a full Git checkout. Run `python3 scripts/verify-docs.py` and `python3 scripts/verify-evidence.py` before regenerating measurements. Python assertions must be enabled. The second check compares README rows with raw output, checks revision-specific source files, and validates the deployment and live transfer logs.
 
-| Record | How to reproduce |
+| Evidence | Reproduction |
 |---|---|
-| [Tests and race detector](tests-3493415.txt) | Set TEST_DATABASE_URL to a disposable keyword DSN and run `make evidence`. The filename tracks the checked-out commit. |
-| [Configuration](config.txt) | Run `bash scripts/config-evidence.sh` for the settings in the current revision. |
-| [Smaller run](3000.txt) and [larger run](10000.txt) | Run the Command line in the corresponding log from the repository root. |
-| [Storage probe](storage.txt) | Run the recorded command with several GB free. It uses a transaction and rolls back the fixture. |
-| [Chaos status](CHAOS-PENDING.md) | Follow the approval instructions before running any process-killing workload. |
+| [Real etcd transfer](shard-transfer-live.txt) | Set TEST_DATABASE_URL to a disposable PostgreSQL keyword DSN. With etcd and Python on PATH, run `go test -count=1 -race -v -run '^TestLiveShardTransfer$' .`. |
+| [Historical full race run](tests-3493415.txt) | Includes the process suspension test. For current verification use `GOFLAGS='-skip=^TestZombie$' make evidence` to exclude it. |
+| [Machine](machine.txt) and [comparison](REGRESSION-NOTE.md) | Set DATABASE_URL to a disposable keyword DSN. Run `bash scripts/rerun.sh` for the table and `bash scripts/compare-revisions.sh` for historical controls. The machine record is extracted from the first run. |
+| [Original storage probe](storage.txt) | The verifier checks the schema and fixture against the recorded revision. Run `bash scripts/measure.sh storage` on a disposable database with several GB free. |
+| [Compose smoke](compose-smoke.txt) | Only on a disposable stack, run `bash scripts/compose-smoke.sh`. It removes existing Compose volumes first and brings the new stack down afterward. |
+| [Kubernetes smoke](k8s-smoke.txt) | Follow the [existing cluster instructions](../kind.md). The transcript retains the first failed readiness query and successful retry. |
+| [Configuration](config.txt) and [API contract](contract.txt) | The extraction commands and source revisions appear in the headers. |
+| [Chaos pending](CHAOS-PENDING.md) | Requires separate approval. No current process-killing workload is represented by the older summary. |
 
-For measurements, use a disposable local database. Supply credentials via DATABASE_URL in PostgreSQL keyword format. Credentials are excluded from logs. Keep Python assertions enabled. Run `python3 scripts/verify-evidence.py` on the evidence checkout with full Git history to check that the measured application source still matches and that the README table matches the raw output. New runs overwrite their corresponding logs and will generally produce different timings.
-
-The throughput logs identify the configured process counts. They cover HTTP submission, scheduling, gRPC dispatch, database completion and polling. The checker runs separately after the timer stops. No process failures are injected in benchmark mode. The teardown stops only processes started by that invocation.
+Each measurement should be reproduced in a separate checkout to preserve the recorded files. Database credentials are excluded. The benchmark checks every submitted ID and result after timing. It tears down its own child processes normally. Timings vary between runs.
