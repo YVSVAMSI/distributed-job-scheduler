@@ -1,0 +1,26 @@
+Commit: ba707e7ea022c5b2a218a0ff50023e932995c1a3
+Command: bash scripts/measure.sh 10000 1
+UTC: 2026-12-26T19:50:30Z
+OS: Darwin 27.3.0 arm64
+ProductName:		macOS
+ProductVersion:		27.3
+BuildVersion:		26C62
+CPU: Apple M2 (8 logical CPUs)
+RAM: 8589934592 bytes
+PostgreSQL: PostgreSQL 16.14 on x86_64-apple-darwin24.6.0, compiled by Apple clang version 17.0.0 (clang-1700.6.3.2), 64-bit
+Processes: 12 schedulers, 12 workers, 1 API, 1 etcd, 1 Python client
+DB_POOL: 3
+go version go1.27.5 darwin/arm64
+etcd Version: 3.7.1
+Git SHA: 5e7fd0d
+Go Version: go1.26.5
+Go OS/Arch: darwin/arm64
+Workload: python3 scripts/demo.py --nodes 12 --bench --jobs 10000 (DATABASE_URL supplied separately)
+demo_20c4d77ad4b4 submitted 10000
+Retained SQL schema and logs: demo_20c4d77ad4b4 .local/demo_20c4d77ad4b4
+Traceback (most recent call last):
+  File "/Users/bunnyyvs/Desktop/PROJECTS/Job_Scheduler/scripts/demo.py", line 114, in <module>
+    wait(lambda: int(sql("select count(*) from runs where state='done'"))==args.jobs,30)
+  File "/Users/bunnyyvs/Desktop/PROJECTS/Job_Scheduler/scripts/demo.py", line 45, in wait
+    raise RuntimeError(f"timeout, inspect {folder}")
+RuntimeError: timeout, inspect .local/demo_20c4d77ad4b4

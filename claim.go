@@ -7,6 +7,19 @@ import (
 	"time"
 )
 
+// Only opt into plan reuse after measuring the actual queue distribution.
+// A generic PostgreSQL plan can behave poorly as an empty queue fills.
+func (s Store) schedulerPlan() (*sql.Stmt, error) {
+	switch env("PREPARE_CLAIMS", "off") {
+	case "off":
+		return nil, nil
+	case "on":
+		return s.Prepare(claimSQL)
+	default:
+		return nil, fmt.Errorf("PREPARE_CLAIMS must be on or off")
+	}
+}
+
 // Lock tenant and run together. A concurrent poll may skip a busy tenant.
 func (s Store) claimOwned(g grants) (c Claim, err error) {
 	return s.claimPrepared(g, nil)

@@ -1,0 +1,38 @@
+waiting for server to start.... done
+server started
+=== RUN   TestPreparedClaimEpoch
+--- PASS: TestPreparedClaimEpoch (0.03s)
+=== RUN   TestClaimPlanSelection
+--- PASS: TestClaimPlanSelection (0.02s)
+=== RUN   TestPreparedClaimEpoch
+--- PASS: TestPreparedClaimEpoch (0.03s)
+=== RUN   TestClaimPlanSelection
+--- PASS: TestClaimPlanSelection (0.02s)
+=== RUN   TestPreparedClaimEpoch
+--- PASS: TestPreparedClaimEpoch (0.02s)
+=== RUN   TestClaimPlanSelection
+--- PASS: TestClaimPlanSelection (0.02s)
+=== RUN   TestPreparedClaimEpoch
+--- PASS: TestPreparedClaimEpoch (0.02s)
+=== RUN   TestClaimPlanSelection
+--- PASS: TestClaimPlanSelection (0.02s)
+=== RUN   TestPreparedClaimEpoch
+--- PASS: TestPreparedClaimEpoch (0.02s)
+=== RUN   TestClaimPlanSelection
+--- PASS: TestClaimPlanSelection (0.02s)
+=== RUN   TestPreparedClaimEpoch
+--- PASS: TestPreparedClaimEpoch (0.03s)
+=== RUN   TestClaimPlanSelection
+--- PASS: TestClaimPlanSelection (0.02s)
+=== RUN   TestPreparedClaimEpoch
+--- PASS: TestPreparedClaimEpoch (0.02s)
+=== RUN   TestClaimPlanSelection
+--- PASS: TestClaimPlanSelection (0.02s)
+=== RUN   TestPreparedClaimEpoch
+--- PASS: TestPreparedClaimEpoch (0.02s)
+=== RUN   TestClaimPlanSelection
+--- PASS: TestClaimPlanSelection (0.01s)
+PASS
+ok  	scheduler	0.840s
+waiting for server to shut down.... done
+server stopped

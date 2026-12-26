@@ -18,7 +18,13 @@ func TestPreparedClaimEpoch(t *testing.T) {
 	must(t, e)
 	defer stmt.Close()
 	g := grants{[]int{0}, []int64{0}}
+	// Wait out the independent rate limiter, including before the negative assertion.
+	waitForSlot := func() {
+		_, err := s.Exec("select pg_sleep(greatest(0,extract(epoch from next_slot-clock_timestamp()))) from tenants where isfinite(next_slot)")
+		must(t, err)
+	}
 	for range 10 {
+		waitForSlot()
 		c, e := s.claimPrepared(g, stmt)
 		must(t, e)
 		if c.Token != 1 {
@@ -27,6 +33,7 @@ func TestPreparedClaimEpoch(t *testing.T) {
 	}
 	_, e = s.Exec("update shard_epochs set epoch=1 where shard=0")
 	must(t, e)
+	waitForSlot()
 	if _, e = s.claimPrepared(g, stmt); e != sql.ErrNoRows {
 		t.Fatal("stale prepared claim", e)
 	}
@@ -90,6 +97,27 @@ func TestLowerTokenMetric(t *testing.T) {
 	for _, line := range []string{"stale_fence_rejections_total 2\n", "scheduler_lower_token_rejections_total 1\n"} {
 		if !strings.Contains(w.Body.String(), line) {
 			t.Fatalf("missing %s", line)
+		}
+	}
+}
+
+func TestClaimPlanSelection(t *testing.T) {
+	s := setup(t)
+	for _, v := range []string{"", "off", "on", "mistyped"} {
+		t.Setenv("PREPARE_CLAIMS", v)
+		stmt, e := s.schedulerPlan()
+		if v == "mistyped" {
+			if e == nil {
+				t.Fatal("invalid setting accepted")
+			}
+			continue
+		}
+		must(t, e)
+		if (stmt != nil) != (v == "on") {
+			t.Fatal("unexpected plan", v)
+		}
+		if stmt != nil {
+			must(t, stmt.Close())
 		}
 	}
 }

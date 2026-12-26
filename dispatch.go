@@ -106,11 +106,13 @@ func (s Store) schedule(id string, limit int) {
 	if err != nil {
 		log.Fatal(err)
 	}
-	stmt, err := s.Prepare(claimSQL)
+	stmt, err := s.schedulerPlan()
 	if err != nil {
 		log.Fatal(err)
 	}
-	defer stmt.Close()
+	if stmt != nil {
+		defer stmt.Close()
+	}
 	client, session := register("scheduler", id)
 	go s.elect(client, session, id)
 	go func() {

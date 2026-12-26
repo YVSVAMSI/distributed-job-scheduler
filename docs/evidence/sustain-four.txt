@@ -1,0 +1,114 @@
+revision=ba707e7ea022c5b2a218a0ff50023e932995c1a3
+command=python3 -u scripts/scale.py sustain-four 2026-12-26T19:48:21Z
+Darwin 27.3.0 arm64
+machdep.cpu.brand_string: Apple M2
+hw.memsize: 8589934592
+go version go1.27.5 darwin/arm64
+etcd Version: 3.7.1
+Git SHA: 5e7fd0d
+Go Version: go1.26.5
+Go OS/Arch: darwin/arm64
+The files belonging to this database system will be owned by user "bunnyyvs".
+This user must also own the server process.
+
+The database cluster will be initialized with locale "C.UTF-8".
+The default text search configuration will be set to "english".
+
+Data page checksums are disabled.
+
+creating directory /tmp/sched-scale-ov4434ac/db ... ok
+creating subdirectories ... ok
+selecting dynamic shared memory implementation ... posix
+selecting default max_connections ... 100
+selecting default shared_buffers ... 128MB
+selecting default time zone ... Asia/Kolkata
+creating configuration files ... ok
+running bootstrap script ... ok
+performing post-bootstrap initialization ... ok
+syncing data to disk ... ok
+
+Success. You can now start the database server using:
+
+    pg_ctl -D /tmp/sched-scale-ov4434ac/db -l logfile start
+
+waiting for server to start.... done
+server started
+postgres PostgreSQL 16.14 on x86_64-apple-darwin24.6.0, compiled by Apple clang version 17.0.0 (clang-1700.6.3.2), 64-bit|on|on
+bulk jobs=200000 schedulers=2 workers=6 DB_POOL=6 SLOTS=64 LEASE_MS=10000 AGING_WINDOW=30s
+tenants=4
+due=200000 distinct_times=1 timestamp=2026-12-27 01:18:26.776207+05:30
+scrape_ms=125.97 scheduler_queue_depth 200000
+scheduler_lease_expirations_total 0
+scheduler_lag_p99_seconds 0.000000
+# TYPE stale_fence_rejections_total counter
+stale_fence_rejections_total 0
+# TYPE scheduling_lag_seconds histogram
+# TYPE scheduler_lower_token_rejections_total counter
+scheduler_lower_token_rejections_total 0
+scheduling_lag_seconds_bucket{le="0.001"} 0
+scheduling_lag_seconds_bucket{le="0.005"} 0
+scheduling_lag_seconds_bucket{le="0.01"} 0
+scheduling_lag_seconds_bucket{le="0.025"} 0
+scheduling_lag_seconds_bucket{le="0.05"} 0
+scheduling_lag_seconds_bucket{le="0.1"} 0
+scheduling_lag_seconds_bucket{le="0.25"} 0
+scheduling_lag_seconds_bucket{le="0.5"} 0
+scheduling_lag_seconds_bucket{le="1"} 0
+scheduling_lag_seconds_bucket{le="2.5"} 0
+scheduling_lag_seconds_bucket{le="5"} 0
+scheduling_lag_seconds_bucket{le="10"} 0
+scheduling_lag_seconds_bucket{le="+Inf"} 0
+scheduling_lag_seconds_sum 0
+scheduling_lag_seconds_count 0
+
+elapsed_s=0.03 effects=0
+elapsed_s=10.08 effects=29586
+elapsed_s=20.12 effects=54596
+elapsed_s=30.21 effects=75969
+elapsed_s=40.26 effects=96029
+elapsed_s=50.32 effects=115196
+elapsed_s=60.47 effects=135285
+elapsed_s=70.57 effects=155109
+elapsed_s=80.62 effects=175265
+elapsed_s=90.73 effects=197015
+elapsed_s=100.79 effects=200000
+drain_seconds=100.795 completed_per_second=1984.23
+10s_window_from_first_finish|completed
+0|30231
+1|24997
+2|21059
+3|19979
+4|19019
+5|19816
+6|19862
+7|19901
+8|21579
+9|3557
+scrape_ms=380.23 scheduler_queue_depth 0
+scheduler_lease_expirations_total 0
+scheduler_lag_p99_seconds 97.218177
+# TYPE stale_fence_rejections_total counter
+stale_fence_rejections_total 0
+# TYPE scheduling_lag_seconds histogram
+# TYPE scheduler_lower_token_rejections_total counter
+scheduler_lower_token_rejections_total 0
+scheduling_lag_seconds_bucket{le="0.001"} 0
+scheduling_lag_seconds_bucket{le="0.005"} 0
+scheduling_lag_seconds_bucket{le="0.01"} 0
+scheduling_lag_seconds_bucket{le="0.025"} 0
+scheduling_lag_seconds_bucket{le="0.05"} 0
+scheduling_lag_seconds_bucket{le="0.1"} 0
+scheduling_lag_seconds_bucket{le="0.25"} 0
+scheduling_lag_seconds_bucket{le="0.5"} 0
+scheduling_lag_seconds_bucket{le="1"} 0
+scheduling_lag_seconds_bucket{le="2.5"} 0
+scheduling_lag_seconds_bucket{le="5"} 0
+scheduling_lag_seconds_bucket{le="10"} 11377
+scheduling_lag_seconds_bucket{le="+Inf"} 200000
+scheduling_lag_seconds_sum 9.902182439349e+06
+scheduling_lag_seconds_count 200000
+
+expected=200000 runs=200000 invalid=0 missing_jobs=0 manifest_missing=0 expired=0 stale_rejected=0 p99_ms=97218.18 deadline=infinity
+waiting for server to shut down.... done
+server stopped
+PASS sustain-four

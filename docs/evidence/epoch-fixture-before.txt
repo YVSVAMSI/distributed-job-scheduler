@@ -1,0 +1,23 @@
+waiting for server to start.... done
+server started
+--- FAIL: TestPreparedClaimEpoch (0.04s)
+    hardened_test.go:23: sql: no rows in result set
+--- FAIL: TestPreparedClaimEpoch (0.02s)
+    hardened_test.go:23: sql: no rows in result set
+--- FAIL: TestPreparedClaimEpoch (0.02s)
+    hardened_test.go:23: sql: no rows in result set
+--- FAIL: TestPreparedClaimEpoch (0.02s)
+    hardened_test.go:23: sql: no rows in result set
+--- FAIL: TestPreparedClaimEpoch (0.02s)
+    hardened_test.go:23: sql: no rows in result set
+--- FAIL: TestPreparedClaimEpoch (0.02s)
+    hardened_test.go:23: sql: no rows in result set
+--- FAIL: TestPreparedClaimEpoch (0.02s)
+    hardened_test.go:23: sql: no rows in result set
+--- FAIL: TestPreparedClaimEpoch (0.02s)
+    hardened_test.go:23: sql: no rows in result set
+FAIL
+FAIL	scheduler	0.432s
+FAIL
+waiting for server to shut down.... done
+server stopped
