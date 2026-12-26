@@ -1,0 +1,356 @@
+BEGIN SMOKE 532087d931966997ad22512c573e5257123c0462
++ docker compose down -v
+ Container job-scheduler-prometheus-1 Stopping 
+ Container job-scheduler-worker-3 Stopping 
+ Container job-scheduler-scheduler-1 Stopping 
+ Container job-scheduler-api-1 Stopping 
+ Container job-scheduler-worker-1 Stopping 
+ Container job-scheduler-jaeger-1 Stopping 
+ Container job-scheduler-scheduler-2 Stopping 
+ Container job-scheduler-scheduler-3 Stopping 
+ Container job-scheduler-worker-2 Stopping 
+ Container job-scheduler-grafana-1 Stopping 
+ Container job-scheduler-scheduler-2 Stopped 
+ Container job-scheduler-scheduler-2 Removing 
+ Container job-scheduler-scheduler-3 Stopped 
+ Container job-scheduler-scheduler-3 Removing 
+ Container job-scheduler-worker-1 Stopped 
+ Container job-scheduler-worker-1 Removing 
+ Container job-scheduler-scheduler-2 Removed 
+ Container job-scheduler-worker-3 Stopped 
+ Container job-scheduler-worker-3 Removing 
+ Container job-scheduler-scheduler-3 Removed 
+ Container job-scheduler-api-1 Stopped 
+ Container job-scheduler-api-1 Removing 
+ Container job-scheduler-worker-3 Removed 
+ Container job-scheduler-worker-1 Removed 
+ Container job-scheduler-api-1 Removed 
+ Container job-scheduler-worker-2 Stopped 
+ Container job-scheduler-worker-2 Removing 
+ Container job-scheduler-scheduler-1 Stopped 
+ Container job-scheduler-scheduler-1 Removing 
+ Container job-scheduler-worker-2 Removed 
+ Container job-scheduler-scheduler-1 Removed 
+ Container job-scheduler-migrate-1 Stopping 
+ Container job-scheduler-migrate-1 Stopped 
+ Container job-scheduler-migrate-1 Removing 
+ Container job-scheduler-migrate-1 Removed 
+ Container job-scheduler-etcd-1 Stopping 
+ Container job-scheduler-postgres-1 Stopping 
+ Container job-scheduler-prometheus-1 Stopped 
+ Container job-scheduler-prometheus-1 Removing 
+ Container job-scheduler-jaeger-1 Stopped 
+ Container job-scheduler-jaeger-1 Removing 
+ Container job-scheduler-jaeger-1 Removed 
+ Container job-scheduler-prometheus-1 Removed 
+ Container job-scheduler-grafana-1 Stopped 
+ Container job-scheduler-grafana-1 Removing 
+ Container job-scheduler-grafana-1 Removed 
+ Container job-scheduler-etcd-1 Stopped 
+ Container job-scheduler-etcd-1 Removing 
+ Container job-scheduler-etcd-1 Removed 
+ Container job-scheduler-postgres-1 Stopped 
+ Container job-scheduler-postgres-1 Removing 
+ Container job-scheduler-postgres-1 Removed 
+ Volume job-scheduler_pg Removing 
+ Volume job-scheduler_kv Removing 
+ Network job-scheduler_default Removing 
+ Volume job-scheduler_pg Removed 
+ Volume job-scheduler_kv Removed 
+ Network job-scheduler_default Removed 
++ trap cleanup EXIT
++ docker compose up --build -d
+ Image local/scheduler:dev Building 
+ Image local/scheduler:dev Building 
+ Image local/scheduler:dev Building 
+ Image local/scheduler:dev Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.96kB done
+#1 DONE 0.0s
+
+#2 [migrate internal] load build definition from Dockerfile
+#2 transferring dockerfile: 325B done
+#2 DONE 0.0s
+
+#3 [scheduler internal] load metadata for docker.io/library/golang:1.27
+#3 ...
+
+#4 [worker internal] load metadata for gcr.io/distroless/static-debian12:nonroot
+#4 DONE 0.6s
+
+#3 [scheduler internal] load metadata for docker.io/library/golang:1.27
+#3 ...
+
+#5 [auth] library/golang:pull token for registry-1.docker.io
+#5 DONE 0.0s
+
+#3 [scheduler internal] load metadata for docker.io/library/golang:1.27
+#3 DONE 2.4s
+
+#6 [worker internal] load .dockerignore
+#6 transferring context: 62B done
+#6 DONE 0.0s
+
+#7 [migrate build 1/7] FROM docker.io/library/golang:1.27@sha256:3e9fdd830830e9c6005d172aefd8a14aa1fd193c9975c6cb244b7810173f6d1a
+#7 resolve docker.io/library/golang:1.27@sha256:3e9fdd830830e9c6005d172aefd8a14aa1fd193c9975c6cb244b7810173f6d1a 0.0s done
+#7 DONE 0.0s
+
+#8 [worker stage-1 1/2] FROM gcr.io/distroless/static-debian12:nonroot@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab
+#8 resolve gcr.io/distroless/static-debian12:nonroot@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab 0.0s done
+#8 DONE 0.0s
+
+#9 [worker internal] load build context
+#9 transferring context: 55.27kB done
+#9 DONE 0.0s
+
+#10 [worker build 2/7] WORKDIR /app
+#10 CACHED
+
+#11 [migrate build 3/7] COPY go.mod go.sum ./
+#11 DONE 0.1s
+
+#12 [api build 4/7] RUN go mod download
+#12 DONE 3.9s
+
+#13 [scheduler build 5/7] COPY *.go schema.sql ./
+#13 DONE 0.1s
+
+#14 [worker build 6/7] COPY rpc ./rpc
+#14 DONE 0.0s
+
+#15 [worker build 7/7] RUN CGO_ENABLED=0 go build -trimpath -o /scheduler .
+#15 DONE 12.2s
+
+#8 [api stage-1 1/2] FROM gcr.io/distroless/static-debian12:nonroot@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab
+#8 CACHED
+
+#16 [api stage-1 2/2] COPY --from=build /scheduler /scheduler
+#16 DONE 0.1s
+
+#17 [migrate] exporting to image
+#17 exporting layers
+#17 exporting layers 0.6s done
+#17 exporting manifest sha256:73a807dd416dd83092288b64593dad9beefd95aba889724ed8c706ada7699895 0.0s done
+#17 exporting config sha256:f2f991abf77fa90dbc91815a01e5d0dac2d45435722d242f2a4ecfbff90ce603 0.0s done
+#17 exporting attestation manifest sha256:b9f776940883ca2afbbe8b678c6ab5e2802a9eabcdffc45805e5405b6f702766 0.0s done
+#17 exporting manifest list sha256:98b5112df3a40668ccf341b4a572c1022d6102032c84cb063c2612b816245df0
+#17 exporting manifest list sha256:98b5112df3a40668ccf341b4a572c1022d6102032c84cb063c2612b816245df0 0.0s done
+#17 naming to docker.io/local/scheduler:dev done
+#17 unpacking to docker.io/local/scheduler:dev
+#17 unpacking to docker.io/local/scheduler:dev 0.2s done
+#17 DONE 0.9s
+
+#18 [scheduler] exporting to image
+#18 exporting layers 0.6s done
+#18 exporting manifest sha256:ff226d96a42a2883b3943dd61e22e639c8453acdeb0c42cf364cb0b1f8a4e32d 0.0s done
+#18 exporting config sha256:f1d409521d88e0fa8a4b11ffc00e73fdeadcb0d8f169c8f0e1fd09890525b6d4 0.0s done
+#18 exporting attestation manifest sha256:0c7c425b88b9abcd30f9d03cc3ee7d580d4cd7abad8d5e45f7c233f630b1aa1b 0.0s done
+#18 exporting manifest list sha256:45c5080d084c6861f3360775898b8cf5f669200a2b47fb1f9dc3b02120758efb 0.0s done
+#18 naming to docker.io/local/scheduler:dev done
+#18 unpacking to docker.io/local/scheduler:dev 0.2s done
+#18 DONE 0.9s
+
+#19 [worker] exporting to image
+#19 exporting layers 0.6s done
+#19 exporting manifest sha256:f3dd89dffe239fa6a0b02aab2b40a1b52a4eb365215c36844a83ea2c2383f60c 0.0s done
+#19 exporting config sha256:dcb1f5ab3b8c0ff16f6f00121c1897d745b3cae1c2647c5e7eab5eede1664fd6 0.0s done
+#19 exporting attestation manifest sha256:eb60e5b118df6b1be0fbb10016299cabc0ab585e6c70b91cacf79f781c7ce2a8 0.0s done
+#19 exporting manifest list sha256:e35b95b63cdfa0928f1b54f4c8e1c04392b612e58bec3e7f5312a0558ee45b95 0.0s done
+#19 naming to docker.io/local/scheduler:dev done
+#19 unpacking to docker.io/local/scheduler:dev 0.2s done
+#19 DONE 0.9s
+
+#20 [api] exporting to image
+#20 exporting layers 0.6s done
+#20 exporting manifest sha256:89324360d12f73af1297f4af812e11e9ef4ef5e132c62d1d2295ae83709141a8 0.0s done
+#20 exporting config sha256:447feea87a81de79b2532dea2f5e459c133510011bc3d56ed261f8cddeb9bd76 0.0s done
+#20 exporting attestation manifest sha256:4b983a210fe0084f46638d6e9011f771555593c4ed84eb04405ae7e5b4e1e7fb 0.0s done
+#20 exporting manifest list sha256:a07f15e09b18104791056103c1ca1820bb78fe2fe17b80365fb85bac64890609 0.0s done
+#20 naming to docker.io/local/scheduler:dev done
+#20 unpacking to docker.io/local/scheduler:dev 0.2s done
+#20 DONE 1.0s
+
+#21 [migrate] resolving provenance for metadata file
+#21 ...
+
+#22 [worker] resolving provenance for metadata file
+#22 DONE 0.1s
+
+#23 [scheduler] resolving provenance for metadata file
+#23 DONE 0.1s
+
+#21 [migrate] resolving provenance for metadata file
+#21 DONE 0.1s
+
+#24 [api] resolving provenance for metadata file
+#24 DONE 0.1s
+ Image local/scheduler:dev Built 
+ Image local/scheduler:dev Built 
+ Image local/scheduler:dev Built 
+ Image local/scheduler:dev Built 
+ Network job-scheduler_default Creating 
+ Network job-scheduler_default Created 
+ Volume job-scheduler_pg Creating 
+ Volume job-scheduler_pg Created 
+ Volume job-scheduler_kv Creating 
+ Volume job-scheduler_kv Created 
+ Container job-scheduler-prometheus-1 Creating 
+ Container job-scheduler-grafana-1 Creating 
+ Container job-scheduler-jaeger-1 Creating 
+ Container job-scheduler-postgres-1 Creating 
+ Container job-scheduler-etcd-1 Creating 
+ Container job-scheduler-grafana-1 Created 
+ Container job-scheduler-prometheus-1 Created 
+ Container job-scheduler-postgres-1 Created 
+ Container job-scheduler-jaeger-1 Created 
+ Container job-scheduler-etcd-1 Created 
+ Container job-scheduler-migrate-1 Creating 
+ Container job-scheduler-migrate-1 Created 
+ Container job-scheduler-worker-3 Creating 
+ Container job-scheduler-worker-1 Creating 
+ Container job-scheduler-api-1 Creating 
+ Container job-scheduler-scheduler-2 Creating 
+ Container job-scheduler-scheduler-1 Creating 
+ Container job-scheduler-worker-2 Creating 
+ Container job-scheduler-scheduler-3 Creating 
+ Container job-scheduler-scheduler-3 Created 
+ Container job-scheduler-worker-3 Created 
+ Container job-scheduler-worker-2 Created 
+ Container job-scheduler-scheduler-2 Created 
+ Container job-scheduler-scheduler-1 Created 
+ Container job-scheduler-worker-1 Created 
+ Container job-scheduler-api-1 Created 
+ Container job-scheduler-postgres-1 Starting 
+ Container job-scheduler-grafana-1 Starting 
+ Container job-scheduler-prometheus-1 Starting 
+ Container job-scheduler-etcd-1 Starting 
+ Container job-scheduler-jaeger-1 Starting 
+ Container job-scheduler-grafana-1 Started 
+ Container job-scheduler-postgres-1 Started 
+ Container job-scheduler-etcd-1 Started 
+ Container job-scheduler-postgres-1 Waiting 
+ Container job-scheduler-prometheus-1 Started 
+ Container job-scheduler-jaeger-1 Started 
+ Container job-scheduler-postgres-1 Healthy 
+ Container job-scheduler-migrate-1 Starting 
+ Container job-scheduler-migrate-1 Started 
+ Container job-scheduler-migrate-1 Waiting 
+ Container job-scheduler-migrate-1 Waiting 
+ Container job-scheduler-migrate-1 Waiting 
+ Container job-scheduler-migrate-1 Exited 
+ Container job-scheduler-migrate-1 Exited 
+ Container job-scheduler-api-1 Starting 
+ Container job-scheduler-scheduler-1 Starting 
+ Container job-scheduler-migrate-1 Exited 
+ Container job-scheduler-worker-1 Starting 
+ Container job-scheduler-worker-1 Started 
+ Container job-scheduler-worker-2 Starting 
+ Container job-scheduler-api-1 Started 
+ Container job-scheduler-scheduler-1 Started 
+ Container job-scheduler-scheduler-2 Starting 
+ Container job-scheduler-worker-2 Started 
+ Container job-scheduler-worker-3 Starting 
+ Container job-scheduler-scheduler-2 Started 
+ Container job-scheduler-scheduler-3 Starting 
+ Container job-scheduler-worker-3 Started 
+ Container job-scheduler-scheduler-3 Started 
++ curl -fsS --retry 15 --retry-connrefused --retry-delay 2 http://localhost:8080/metrics
+scheduler_queue_depth 0
+scheduler_lease_expirations_total 0
+scheduler_lag_p99_seconds 0.000000
+# TYPE stale_fence_rejections_total counter
+stale_fence_rejections_total 0
+# TYPE scheduling_lag_seconds histogram
+scheduling_lag_seconds_bucket{le="0.001"} 0
+scheduling_lag_seconds_bucket{le="0.005"} 0
+scheduling_lag_seconds_bucket{le="0.01"} 0
+scheduling_lag_seconds_bucket{le="0.025"} 0
+scheduling_lag_seconds_bucket{le="0.05"} 0
+scheduling_lag_seconds_bucket{le="0.1"} 0
+scheduling_lag_seconds_bucket{le="0.25"} 0
+scheduling_lag_seconds_bucket{le="0.5"} 0
+scheduling_lag_seconds_bucket{le="1"} 0
+scheduling_lag_seconds_bucket{le="2.5"} 0
+scheduling_lag_seconds_bucket{le="5"} 0
+scheduling_lag_seconds_bucket{le="10"} 0
+scheduling_lag_seconds_bucket{le="+Inf"} 0
+scheduling_lag_seconds_sum 0
+scheduling_lag_seconds_count 0
++ python3 scripts/smoke.py
+PASS 8a8e65bb-f323-4958-8060-5affa306046c -> 273fe11f-5722-47cc-972d-ff390cec006b parent attempts 2
+PASS cron cancellation cca35d37-5f0d-4b09-af2d-3b8b4b906c0d
++ cleanup
++ rc=0
++ trap - EXIT
++ docker compose ps
+NAME                         IMAGE                             COMMAND                  SERVICE      CREATED         STATUS                   PORTS
+job-scheduler-api-1          local/scheduler:dev               "/scheduler api"         api          6 seconds ago   Up 2 seconds             127.0.0.1:8080->8080/tcp
+job-scheduler-etcd-1         quay.io/coreos/etcd:v3.6.5        "etcd --data-dir=/da…"   etcd         7 seconds ago   Up 6 seconds             2379-2380/tcp
+job-scheduler-grafana-1      grafana/grafana:12.1.0            "/run.sh"                grafana      7 seconds ago   Up 6 seconds             127.0.0.1:3000->3000/tcp
+job-scheduler-jaeger-1       jaegertracing/all-in-one:1.62.0   "/go/bin/all-in-one-…"   jaeger       7 seconds ago   Up 6 seconds             127.0.0.1:16686->16686/tcp
+job-scheduler-postgres-1     postgres:16-alpine                "docker-entrypoint.s…"   postgres     7 seconds ago   Up 6 seconds (healthy)   5432/tcp
+job-scheduler-prometheus-1   prom/prometheus:v3.5.0            "/bin/prometheus --c…"   prometheus   7 seconds ago   Up 6 seconds             127.0.0.1:9090->9090/tcp
+job-scheduler-scheduler-1    local/scheduler:dev               "/scheduler scheduler"   scheduler    6 seconds ago   Up 3 seconds             
+job-scheduler-scheduler-2    local/scheduler:dev               "/scheduler scheduler"   scheduler    6 seconds ago   Up 2 seconds             
+job-scheduler-scheduler-3    local/scheduler:dev               "/scheduler scheduler"   scheduler    6 seconds ago   Up 2 seconds             
+job-scheduler-worker-1       local/scheduler:dev               "/scheduler worker"      worker       6 seconds ago   Up 2 seconds             
+job-scheduler-worker-2       local/scheduler:dev               "/scheduler worker"      worker       6 seconds ago   Up 2 seconds             
+job-scheduler-worker-3       local/scheduler:dev               "/scheduler worker"      worker       6 seconds ago   Up 2 seconds             
++ docker compose down
+ Container job-scheduler-prometheus-1 Stopping 
+ Container job-scheduler-grafana-1 Stopping 
+ Container job-scheduler-jaeger-1 Stopping 
+ Container job-scheduler-worker-1 Stopping 
+ Container job-scheduler-scheduler-3 Stopping 
+ Container job-scheduler-worker-2 Stopping 
+ Container job-scheduler-scheduler-2 Stopping 
+ Container job-scheduler-api-1 Stopping 
+ Container job-scheduler-worker-3 Stopping 
+ Container job-scheduler-scheduler-1 Stopping 
+ Container job-scheduler-worker-1 Stopped 
+ Container job-scheduler-worker-1 Removing 
+ Container job-scheduler-worker-3 Stopped 
+ Container job-scheduler-worker-3 Removing 
+ Container job-scheduler-worker-1 Removed 
+ Container job-scheduler-worker-3 Removed 
+ Container job-scheduler-api-1 Stopped 
+ Container job-scheduler-api-1 Removing 
+ Container job-scheduler-api-1 Removed 
+ Container job-scheduler-scheduler-1 Stopped 
+ Container job-scheduler-scheduler-1 Removing 
+ Container job-scheduler-scheduler-1 Removed 
+ Container job-scheduler-worker-2 Stopped 
+ Container job-scheduler-worker-2 Removing 
+ Container job-scheduler-worker-2 Removed 
+ Container job-scheduler-scheduler-3 Stopped 
+ Container job-scheduler-scheduler-3 Removing 
+ Container job-scheduler-scheduler-3 Removed 
+ Container job-scheduler-scheduler-2 Stopped 
+ Container job-scheduler-scheduler-2 Removing 
+ Container job-scheduler-jaeger-1 Stopped 
+ Container job-scheduler-jaeger-1 Removing 
+ Container job-scheduler-scheduler-2 Removed 
+ Container job-scheduler-migrate-1 Stopping 
+ Container job-scheduler-migrate-1 Stopped 
+ Container job-scheduler-migrate-1 Removing 
+ Container job-scheduler-prometheus-1 Stopped 
+ Container job-scheduler-prometheus-1 Removing 
+ Container job-scheduler-jaeger-1 Removed 
+ Container job-scheduler-migrate-1 Removed 
+ Container job-scheduler-etcd-1 Stopping 
+ Container job-scheduler-postgres-1 Stopping 
+ Container job-scheduler-prometheus-1 Removed 
+ Container job-scheduler-etcd-1 Stopped 
+ Container job-scheduler-etcd-1 Removing 
+ Container job-scheduler-etcd-1 Removed 
+ Container job-scheduler-postgres-1 Stopped 
+ Container job-scheduler-postgres-1 Removing 
+ Container job-scheduler-postgres-1 Removed 
+ Container job-scheduler-grafana-1 Stopped 
+ Container job-scheduler-grafana-1 Removing 
+ Container job-scheduler-grafana-1 Removed 
+ Network job-scheduler_default Removing 
+ Network job-scheduler_default Removed 
++ echo 'Exit status: 0'
+Exit status: 0
++ exit 0
