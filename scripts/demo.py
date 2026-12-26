@@ -58,9 +58,8 @@ client, peer = "http://" + port(), "http://" + port()
 env.update(ETCD_ENDPOINTS=client, LEASE_MS="1200", SLOTS="64")
 try:
     sp.run([binary,"migrate"], env=env, check=True)
-    spawn("etcd.log", ["etcd","--data-dir",str(folder/"data"),"--listen-client-urls",client,
-         "--advertise-client-urls",client,"--listen-peer-urls",peer,"--initial-advertise-peer-urls",peer,
-         "--initial-cluster","default="+peer])
+    spawn("etcd.log", ["python3", str(pathlib.Path(__file__).with_name("etcd-member.py")),
+                       str(folder / "data"), client, peer])
     wait(lambda: urllib.request.urlopen(client+"/health",timeout=1).status==200)
     spawn("api.log",[binary,"api"],LISTEN=api[7:])
     wait(lambda: urllib.request.urlopen(api+"/metrics",timeout=1).status==200)
@@ -127,6 +126,9 @@ try:
 finally:
     for proc in reversed(procs):
         if proc.poll() is None:
-            proc.kill()
+            # A suspended fault target must resume before normal shutdown.
+            if not args.bench and proc is locals().get("paused"):
+                proc.send_signal(signal.SIGCONT)
+            proc.terminate()
         proc.wait()
     print("Retained SQL schema and logs:",ns,folder)

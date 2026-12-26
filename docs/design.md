@@ -64,3 +64,9 @@ The scheduling histogram counts first starts across retained runs. The existing 
 A backend error can roll back an attempted report before an audit record commits. The checker reasons over recorded events and the supplied manifest. It cannot prove that every network request reached the database or that a missing cron instant was ever materialized.
 
 Migrate before starting the new binaries and drain older schedulers and workers first. The etcd map encoding changed. Reusing a mixed-version cluster can bypass checks in older code. Configuration and timing constants are captured in [the settings record](evidence/config.txt). The [race suite](evidence/tests-3493415.txt) exercises the worker pause, multi-parent handling, aging and submission races.
+
+### Live ownership observation
+
+[Live shard transfer](evidence/shard-transfer-live.txt) starts the same isolated etcd member as the benchmark and runs two scheduler processes with normal membership, elections, publication and database reaping. With no worker registered, the test drives the production claim method inside each scheduler over a pipe. It holds the initial routing snapshot for a stale retry and calls the store's worker methods directly. This separates epoch validation from gRPC timing.
+
+The join measurement spans the start of the last confirmed all-A observation through agreement of all database epochs and the split etcd map. The removal measurement starts immediately before requesting lease revocation and ends when both stores show B everywhere. The maximum is a conservative upper bound on an ownership gap, including polling and request latency. It measures a clean membership transition with a healthy etcd member. It does not measure worker dispatch time or waiting for a disconnected session to expire.

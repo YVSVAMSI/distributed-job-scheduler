@@ -1,0 +1,24 @@
+Command: go test -count=1 -race -v -run '^TestLiveShardTransfer$' .
+go version go1.27.5 darwin/arm64
+etcd Version: 3.7.1
+Git SHA: 5e7fd0d
+Go Version: go1.26.5
+Go OS/Arch: darwin/arm64
+=== RUN   TestLiveShardTransfer
+2026/12/26 22:51:30 leader A
+2026/12/26 22:51:30 rebalanced 1
+2026/12/26 22:51:30 rebalanced 2
+    live_transfer_test.go:195: shard=2 owner=A->B epoch=1->2 B_start_to_map=365.304667ms join_gap_upper_bound=29.545541ms
+    live_transfer_test.go:204: A completion rejected while lease live: stale_shard_epoch; effects=0
+expected=1 runs=1 invalid=0 missing_jobs=0 manifest_missing=0 expired=1 stale_rejected=0 p99_ms=6.32 deadline=infinity
+    live_transfer_test.go:227: A cached claim returned no rows; B reclaimed run=1 token=2 effects=1
+2026/12/26 22:51:33 leader B
+2026/12/26 22:51:33 rebalanced 1
+    live_transfer_test.go:236: all 64 shards matched B in etcd and PostgreSQL; revoke_to_map=19.367042ms maximum_unowned_upper_bound=29.545541ms membership_TTL=5s
+2026/12/26 22:51:33 leadership expired
+2026/12/26 22:51:33 leadership expired
+2026/12/26 22:51:34 leadership expired
+2026/12/26 22:51:34 membership expired
+--- PASS: TestLiveShardTransfer (4.61s)
+PASS
+ok  	scheduler	6.287s
