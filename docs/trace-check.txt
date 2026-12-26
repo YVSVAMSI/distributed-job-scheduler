@@ -1,0 +1,8 @@
+=== RUN   TestTraceContinuity
+    trace_test.go:51: name="submit" trace=7916133acf955d9435d94df557412f9b span=463da6d7c8955b1e parent=0000000000000000
+    trace_test.go:51: name="dispatch" trace=7916133acf955d9435d94df557412f9b span=a3125cfce6f1fd73 parent=463da6d7c8955b1e
+    trace_test.go:51: name="execute and commit" trace=7916133acf955d9435d94df557412f9b span=a54c001979ea639c parent=a3125cfce6f1fd73
+expected=1 runs=1 invalid=0 missing_jobs=0 manifest_missing=0 expired=0 stale_rejected=0 p99_ms=15.20 deadline=infinity
+--- PASS: TestTraceContinuity (0.05s)
+PASS
+ok  	scheduler	0.241s

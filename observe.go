@@ -9,6 +9,7 @@ import (
 	"go.opentelemetry.io/otel/propagation"
 	"go.opentelemetry.io/otel/sdk/resource"
 	sdk "go.opentelemetry.io/otel/sdk/trace"
+	"go.opentelemetry.io/otel/trace"
 	"log"
 	"net/http"
 	"os"
@@ -25,13 +26,15 @@ func tracing(role string) {
 	}
 	otel.SetTracerProvider(sdk.NewTracerProvider(sdk.WithBatcher(exp), sdk.WithResource(resource.NewSchemaless(attribute.String("service.name", "scheduler-"+role)))))
 }
-func span(parent, name string, id int64) (string, func()) {
+func span(parent, name string, id int64) (string, trace.Span) {
 	p := propagation.TraceContext{}
 	carrier := propagation.MapCarrier{"traceparent": parent}
 	ctx, s := otel.Tracer("scheduler").Start(p.Extract(context.Background(), carrier), name)
-	s.SetAttributes(attribute.Int64("run.id", id))
+	if id != 0 {
+		s.SetAttributes(attribute.Int64("run.id", id))
+	}
 	p.Inject(ctx, carrier)
-	return carrier["traceparent"], func() { s.End() }
+	return carrier["traceparent"], s
 }
 func (s Store) metrics(w http.ResponseWriter, r *http.Request) {
 	bounds := []string{"0.001", "0.005", "0.01", "0.025", "0.05", "0.1", "0.25", "0.5", "1", "2.5", "5", "10"}

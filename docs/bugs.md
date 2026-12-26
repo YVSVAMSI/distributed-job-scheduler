@@ -43,3 +43,7 @@ Concurrent keyed POSTs initially all created distinct definitions. A unique inde
 ## Missing identity and rejection evidence
 
 Equal aggregate counts could hide a substituted job ID. A successful run without a single stale write could also pass. The flag tests check both cases with valid and invalid fixtures. The fault harness now requires evidence of an actual lower-token rejection.
+
+## Trace identity
+
+The exporter test found the original parent links intact but the submit span had a placeholder run ID and no returned job ID. It now records the job UUID after submission. The test checks parentage across a real loopback gRPC call and verifies the resulting database effect.

@@ -38,8 +38,8 @@ func (w *worker) Execute(ctx context.Context, t *rpc.Ticket) (*rpc.Ack, error) {
 	}
 	go func() {
 		defer func() { <-w.slots }()
-		_, end := span(t.Traceparent, "execute and commit", c.ID)
-		defer end()
+		_, operation := span(t.Traceparent, "execute and commit", c.ID)
+		defer operation.End()
 		if e := w.work(c); e != nil {
 			log.Print(c, e)
 		}
@@ -89,8 +89,8 @@ func (s Store) dispatch(conn *grpc.ClientConn, c Claim) {
 		log.Print(e)
 		return
 	}
-	trace, end := span(parent, "dispatch", c.ID)
-	defer end()
+	trace, operation := span(parent, "dispatch", c.ID)
+	defer operation.End()
 	_, e := rpc.NewWorkerClient(conn).Execute(ctx, &rpc.Ticket{RunId: c.ID, Token: c.Token, Traceparent: trace})
 	if status.Code(e) == codes.ResourceExhausted {
 		// Explicit refusal before start consumes no attempt. Never recycle the token.

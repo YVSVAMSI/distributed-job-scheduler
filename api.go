@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/lib/pq"
+	"go.opentelemetry.io/otel/attribute"
 	"io"
 	"net/http"
 	"time"
@@ -174,8 +175,8 @@ func (s Store) api() *http.ServeMux {
 			http.Error(w, "expected one JSON object", 400)
 			return
 		}
-		parent, end := span("", "submit", 0)
-		defer end()
+		parent, operation := span("", "submit", 0)
+		defer operation.End()
 		id, replay, e := s.create(j, parent, r.Header.Get("Idempotency-Key"), raw)
 		if errors.Is(e, errKeyConflict) {
 			http.Error(w, e.Error(), 409)
@@ -186,6 +187,7 @@ func (s Store) api() *http.ServeMux {
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
+		operation.SetAttributes(attribute.String("job.id", id))
 		if replay {
 			w.WriteHeader(200)
 		} else {
