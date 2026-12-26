@@ -1,0 +1,9 @@
+waiting for server to start.... done
+server started
+bash scripts/private-db.sh python3 -u scripts/secure-smoke.py bca305338a1905ebb1df6495347db386ad7a0b4d
+missing client certificate rejected
+authenticated submission and mTLS dispatch completed 79664035-6f46-401e-8e14-658b1bd05bc6
+cross-tenant read 404
+PASS mTLS
+waiting for server to shut down.... done
+server stopped
