@@ -39,3 +39,7 @@ The creation API normally generates a fresh child ID. With a test trigger insert
 ## Concurrent submission retries
 
 Concurrent keyed POSTs initially all created distinct definitions. A unique index now serializes competing inserts and the loser reads the original request in a fresh statement snapshot. The duplicate completion test separately verified the existing run-ID uniqueness guard.
+
+## Missing identity and rejection evidence
+
+Equal aggregate counts could hide a substituted job ID. A successful run without a single stale write could also pass. The flag tests check both cases with valid and invalid fixtures. The fault harness now requires evidence of an actual lower-token rejection.

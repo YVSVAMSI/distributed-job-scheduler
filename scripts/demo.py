@@ -117,7 +117,10 @@ try:
     assert set(sql("select job_id from runs").splitlines())==ids
     assert int(sql("select count(*) from effects f join runs r on r.id=f.run_id join jobs j on j.id=r.job_id where f.result=j.payload->>'text'"))==args.jobs
     print(f"elapsed={elapsed:.3f}s throughput={args.jobs/elapsed:.1f}/s",flush=True)
-    sp.run([binary,"check"],env={**env,"EXPECTED":str(args.jobs),"DEADLINE":deadline},check=True)
+    checker = [binary, "check", "--manifest", str(folder/"submitted.txt")]
+    if not args.bench:
+        checker += ["--expect-rejections", "1"]
+    sp.run(checker,env={**env,"EXPECTED":str(args.jobs),"DEADLINE":deadline},check=True)
     if not args.bench:
         assert int(sql("select count(*) from events where kind='expired'"))>0
         assert int(sql("select count(*) from effects join runs on runs.id=run_id where abs(extract(epoch from worker_time-finished))>7000"))==args.jobs

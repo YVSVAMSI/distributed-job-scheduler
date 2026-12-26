@@ -26,7 +26,7 @@ func num(k string, d string) int {
 	return n
 }
 func main() {
-	if len(os.Args) != 2 {
+	if len(os.Args) < 2 || (os.Args[1] != "check" && len(os.Args) != 2) {
 		log.Fatal("usage: scheduler migrate|api|scheduler|worker|check")
 	}
 	role := os.Args[1]
@@ -63,7 +63,7 @@ func main() {
 		register("worker", env("ADVERTISE", host+":9000"))
 		e = g.Serve(ln)
 	case "check":
-		e = s.check(num("EXPECTED", "1"), env("DEADLINE", "infinity"))
+		e = s.checkArgs(os.Args[2:])
 	default:
 		log.Fatal("unknown role")
 	}
