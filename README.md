@@ -10,10 +10,12 @@ A Go service that schedules one-time and recurring jobs across a cluster of work
 
 | Submitted jobs | Schedulers + workers | Elapsed | Throughput | p99 start delay | Raw output |
 |---:|---:|---:|---:|---:|---|
-| 3,000 | 10 + 10 | 3.563 s | 842.0 jobs/s | 629.18 ms | [Run A](docs/evidence/3000.txt) |
-| 10,000 | 12 + 12 | 10.873 s | 919.7 jobs/s | 608.87 ms | [Run B](docs/evidence/10000.txt) |
+| 3,000 | 10 + 10 | 2.979 s | 1006.9 jobs/s | 272.34 ms | [Run 1](docs/evidence/3000-rerun-1.txt) |
+| 3,000 | 10 + 10 | 3.068 s | 977.7 jobs/s | 391.70 ms | [Run 2](docs/evidence/3000-rerun-2.txt) |
+| 10,000 | 12 + 12 | 8.881 s | 1126.1 jobs/s | 188.20 ms | [Run 1](docs/evidence/10000-rerun-1.txt) |
+| 10,000 | 12 + 12 | 9.569 s | 1045.1 jobs/s | 181.10 ms | [Run 2](docs/evidence/10000-rerun-2.txt) |
 
-Both runs completed with zero missing IDs, invalid results or expired leases on one Apple Silicon Mac. They used zero-duration handlers. [Methodology and commands](#benchmark-methodology) explain the timing and limits.
+All four runs completed with zero missing IDs, invalid results or expired leases on [one Apple Silicon Mac](docs/evidence/machine.txt) using zero-duration handlers. See [methodology](#benchmark-methodology) and the [comparison with previous revisions](docs/evidence/REGRESSION-NOTE.md). The p99 measures time to the first worker start.
 
 **Storage probe** · [PostgreSQL output and query plan](docs/evidence/storage.txt) show 10,000,001 rows occupying 2644 MB with indexes. A warm-cache lookup for one pending run amid synthetic history took 0.020 ms. This measures a single lookup. The [full claim plan](docs/claim-plan.txt) includes tenant selection, epoch validation and the guarded update.
 
@@ -124,19 +126,18 @@ The harness passes `--manifest` to the [checker](docs/checker.md) so missing IDs
 <details>
 <summary><strong>Workload, latency definitions, storage fixture and reproduction commands</strong></summary>
 
-The benchmark measures elapsed time from the start of concurrent HTTP submission through the final database poll observing all runs done. PostgreSQL measures delay from scheduled time to first worker start. The [workload settings](docs/evidence/config.txt) include the submission thread count and tenant distribution. Both experiments use local processes with a single PostgreSQL instance and a single etcd member. Their pool sizes and workloads differ. These are individual observations, with no claim of a scaling curve or sustained throughput.
+The benchmark measures elapsed time from the start of concurrent HTTP submission through the final database poll observing all runs done. PostgreSQL measures delay from scheduled time to first worker start. The [workload settings](docs/evidence/config.txt) include the submission thread count and tenant distribution. All experiments use local processes with a single PostgreSQL instance and a single etcd member. The two workload sizes use different pool sizes. These are individual observations, with no claim of a scaling curve or sustained throughput.
 
 The storage probe inserts synthetic historical rows with auditing disabled for that insertion, restores auditing, adds a pending row, analyzes the table and rolls back. It requires several GB of free disk. It does not exercise ten million executions or a simultaneous backlog of that size.
 
 Supply a disposable PostgreSQL keyword DATABASE_URL with permission to create schemas. Use the same native dependencies as the lab. Each measurement prints the source revision, full command, hardware, process counts, pool size and database version. Run on a separate checkout to avoid replacing the committed evidence.
 
 ```sh
-bash scripts/measure.sh 3000
-bash scripts/measure.sh 10000
+bash scripts/rerun.sh
 bash scripts/measure.sh storage
 ```
 
-The recorded SHA identifies the scheduler source used by the measurement wrapper. The wrapper and logs were committed together afterward. [Verification script](scripts/verify-evidence.py) checks the retained output against the headline results.
+The recorded SHA identifies the scheduler source used by the measurement wrapper. The retained reruns use the final scheduler source. Later verification and documentation commits are outside that measurement. [Verification script](scripts/verify-evidence.py) checks the retained output against the headline results.
 
 </details>
 

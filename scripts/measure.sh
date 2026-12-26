@@ -2,6 +2,7 @@
 # Run from repository root with a disposable database and keyword DATABASE_URL.
 set -euo pipefail
 : "${DATABASE_URL:?Provide a disposable PostgreSQL keyword DSN}"
+run=${2:-}
 mode=${1:?choose 3000, 10000, storage or chaos}
 case "$mode" in
   3000) nodes=10; pool=4 ;;
@@ -10,7 +11,10 @@ case "$mode" in
   chaos) nodes=3; pool=4; : "${TOXIPROXY:?provide the toxiproxy-server binary}" ;;
   *) exit 2 ;;
 esac
-git diff --quiet HEAD -- '*.go' go.mod go.sum schema.sql scripts/demo.py scripts/storage.sql || {
+if [[ -n "$run" ]]; then
+  [[ "$mode" =~ ^(3000|10000)$ && "$run" =~ ^[12]$ ]] || exit 2
+fi
+git diff --quiet HEAD -- '*.go' go.mod go.sum schema.sql scripts/demo.py scripts/etcd-member.py scripts/storage.sql || {
   echo "Commit the measured source first" >&2; exit 1; }
 mkdir -p docs/evidence .local
 if [[ "$mode" == storage ]]; then
@@ -30,7 +34,7 @@ else
 fi
 {
   echo "Commit: $(git rev-parse HEAD)"
-  echo "Command: bash scripts/measure.sh $mode"
+  echo "Command: bash scripts/measure.sh $mode${run:+ $run}"
   echo "UTC: $(date -u +%FT%TZ)"
   echo "OS: $(uname -srm)"
   if [[ $(uname -s) == Darwin ]]; then
@@ -45,6 +49,7 @@ fi
   echo "Processes: $processes"
   echo "DB_POOL: $pool"
   go version
+  if [[ "$mode" != storage ]]; then etcd --version; fi
   printf 'Workload: '
   printf '%q ' "${cmd[@]}"
   echo '(DATABASE_URL supplied separately)'
@@ -54,4 +59,4 @@ fi
     "${cmd[@]}"
   fi
   echo "Exit status: 0"
-} 2>&1 | tee "docs/evidence/$mode.txt"
+} 2>&1 | tee "docs/evidence/$mode${run:+-rerun-$run}.txt"

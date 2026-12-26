@@ -1,0 +1,35 @@
+Command: bash scripts/compare-revisions.sh
+Harness: 50de86764592a13b15600014c19463592f28e22e
+Original summary as committed in 2c50e6d3e2dfd7ab5a382b9ee1e4b0e57dd60082
+demo_93bc952e073c submitted 10000
+elapsed=8.951s throughput=1117.2/s
+expected=10000 runs=10000 invalid=0 missing_jobs=0 expired=0 stale_rejected=0 p99_ms=183.73 deadline=2026-12-26 21:25:12.700628+05:30
+Retained SQL schema and logs: demo_93bc952e073c .local/demo_93bc952e073c
+Changes since original output
+ claim.go    | 44 ++++++++++++++++++++++++++++++--------------
+ dispatch.go | 12 ++++++------
+ schema.sql  | 12 ++++++++++++
+ store.go    | 39 ++++++++++++++++++++++++++-------------
+ 4 files changed, 74 insertions(+), 33 deletions(-)
+For each historical app: DB_POOL=3 python3 scripts/demo.py --nodes 12 --bench --jobs 10000
+Application: 2c50e6d3e2dfd7ab5a382b9ee1e4b0e57dd60082
+demo_97c45ea86c53 submitted 10000
+elapsed=7.900s throughput=1265.8/s
+expected=10000 runs=10000 invalid=0 missing_jobs=0 expired=0 stale_rejected=0 p99_ms=108.05 deadline=2026-12-26 22:53:46.563631+05:30
+Retained SQL schema and logs: demo_97c45ea86c53 .local/demo_97c45ea86c53
+Application: 0c526e216481309e92a023a754b7a4e0b3da481f
+demo_7bec443e34a2 submitted 10000
+elapsed=8.708s throughput=1148.4/s
+expected=10000 runs=10000 invalid=0 missing_jobs=0 expired=0 stale_rejected=0 p99_ms=144.12 deadline=2026-12-26 22:54:00.228852+05:30
+Retained SQL schema and logs: demo_7bec443e34a2 .local/demo_7bec443e34a2
+Application: aa02490d757634d4c65d92651f13e4d765cf8f60
+demo_89241b2f5a1f submitted 10000
+elapsed=8.996s throughput=1111.6/s
+expected=10000 runs=10000 invalid=0 missing_jobs=0 expired=0 stale_rejected=0 p99_ms=198.69 deadline=2026-12-26 22:54:14.142159+05:30
+Retained SQL schema and logs: demo_89241b2f5a1f .local/demo_89241b2f5a1f
+Application: 2c50e6d3e2dfd7ab5a382b9ee1e4b0e57dd60082
+demo_fa73ea17f15b submitted 10000
+elapsed=9.986s throughput=1001.4/s
+expected=10000 runs=10000 invalid=0 missing_jobs=0 expired=0 stale_rejected=0 p99_ms=151.22 deadline=2026-12-26 22:54:29.603315+05:30
+Retained SQL schema and logs: demo_fa73ea17f15b .local/demo_fa73ea17f15b
+Exit status: 0
