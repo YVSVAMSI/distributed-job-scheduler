@@ -1,0 +1,11 @@
+groups:
+  - name: scheduler
+    rules:
+      - alert: SchedulerSlowStarts
+        expr: scheduler_lag_p99_seconds > 2 and scheduler_queue_depth > 0
+        for: 5m
+        labels: {severity: warning}
+      - alert: SchedulerUnavailable
+        expr: up{job="scheduler"} == 0
+        for: 1m
+        labels: {severity: critical}

@@ -1,0 +1,12 @@
+waiting for server to start.... done
+server started
+bash scripts/private-db.sh python3 -u scripts/test-delivery.py 6c7a15b19e9f08f60ec6f6880c0a9896b185f190
+receiver committed then disconnected before ack
+NOTICE:  relation "delivery_receipts" already exists, skipping
+127.0.0.1 - - [27/Dec/2026 01:09:30] "POST /effects HTTP/1.1" 204 -
+attempt 2 acknowledged 1
+NOTICE:  relation "delivery_receipts" already exists, skipping
+attempt 3 acknowledged 0
+PASS HTTP requests=2 distinct_effects=1
+waiting for server to shut down.... done
+server stopped

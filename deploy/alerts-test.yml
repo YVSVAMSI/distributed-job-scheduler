@@ -1,0 +1,26 @@
+rule_files: [alerts.yml]
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - series: scheduler_lag_p99_seconds
+        values: '3x8 0x4'
+      - series: scheduler_queue_depth
+        values: '25x12'
+      - series: 'up{job="scheduler"}'
+        values: '0x8 1x4'
+    alert_rule_test:
+      - eval_time: 7m
+        alertname: SchedulerSlowStarts
+        exp_alerts:
+          - exp_labels: {severity: warning}
+      - eval_time: 7m
+        alertname: SchedulerUnavailable
+        exp_alerts:
+          - exp_labels: {severity: critical, job: scheduler}
+      - eval_time: 11m
+        alertname: SchedulerSlowStarts
+        exp_alerts: []
+      - eval_time: 11m
+        alertname: SchedulerUnavailable
+        exp_alerts: []
