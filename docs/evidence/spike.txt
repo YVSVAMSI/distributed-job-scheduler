@@ -1,0 +1,265 @@
+revision=8e0696a3a463ef1fc5eceb6d650acfb8f9dd75a8
+command=python3 -u scripts/scale.py spike 2026-12-26T19:29:22Z
+Darwin 27.3.0 arm64
+machdep.cpu.brand_string: Apple M2
+hw.memsize: 8589934592
+go version go1.27.5 darwin/arm64
+etcd Version: 3.7.1
+Git SHA: 5e7fd0d
+Go Version: go1.26.5
+Go OS/Arch: darwin/arm64
+The files belonging to this database system will be owned by user "bunnyyvs".
+This user must also own the server process.
+
+The database cluster will be initialized with locale "C.UTF-8".
+The default text search configuration will be set to "english".
+
+Data page checksums are disabled.
+
+creating directory /tmp/sched-scale-qb0lbcvf/db ... ok
+creating subdirectories ... ok
+selecting dynamic shared memory implementation ... posix
+selecting default max_connections ... 100
+selecting default shared_buffers ... 128MB
+selecting default time zone ... Asia/Kolkata
+creating configuration files ... ok
+running bootstrap script ... ok
+performing post-bootstrap initialization ... ok
+syncing data to disk ... ok
+
+Success. You can now start the database server using:
+
+    pg_ctl -D /tmp/sched-scale-qb0lbcvf/db -l logfile start
+
+waiting for server to start.... done
+server started
+postgres PostgreSQL 16.14 on x86_64-apple-darwin24.6.0, compiled by Apple clang version 17.0.0 (clang-1700.6.3.2), 64-bit|on|on
+bulk jobs=1000000 schedulers=2 workers=6 DB_POOL=6 SLOTS=64 LEASE_MS=10000 AGING_WINDOW=30s
+loaded 250000
+loaded 500000
+loaded 750000
+loaded 1000000
+due=1000000 distinct_times=1 timestamp=2026-12-27 01:01:16.538884+05:30
+scrape_ms=279.95 scheduler_queue_depth 0
+scheduler_lease_expirations_total 0
+scheduler_lag_p99_seconds 0.000000
+# TYPE stale_fence_rejections_total counter
+stale_fence_rejections_total 0
+# TYPE scheduling_lag_seconds histogram
+scheduling_lag_seconds_bucket{le="0.001"} 0
+scheduling_lag_seconds_bucket{le="0.005"} 0
+scheduling_lag_seconds_bucket{le="0.01"} 0
+scheduling_lag_seconds_bucket{le="0.025"} 0
+scheduling_lag_seconds_bucket{le="0.05"} 0
+scheduling_lag_seconds_bucket{le="0.1"} 0
+scheduling_lag_seconds_bucket{le="0.25"} 0
+scheduling_lag_seconds_bucket{le="0.5"} 0
+scheduling_lag_seconds_bucket{le="1"} 0
+scheduling_lag_seconds_bucket{le="2.5"} 0
+scheduling_lag_seconds_bucket{le="5"} 0
+scheduling_lag_seconds_bucket{le="10"} 0
+scheduling_lag_seconds_bucket{le="+Inf"} 0
+scheduling_lag_seconds_sum 0
+scheduling_lag_seconds_count 0
+
+seconds_before_release 68.074536
+elapsed_s=0.05 effects=0
+elapsed_s=10.08 effects=15186
+elapsed_s=20.11 effects=31582
+elapsed_s=30.14 effects=47693
+elapsed_s=40.36 effects=62588
+elapsed_s=50.45 effects=75856
+elapsed_s=60.63 effects=86012
+elapsed_s=70.79 effects=93062
+elapsed_s=80.91 effects=98383
+elapsed_s=91.09 effects=111003
+elapsed_s=101.17 effects=125458
+elapsed_s=111.32 effects=138993
+elapsed_s=121.40 effects=152019
+elapsed_s=131.55 effects=165286
+elapsed_s=141.70 effects=180177
+elapsed_s=151.84 effects=194652
+elapsed_s=161.94 effects=208856
+elapsed_s=172.07 effects=221935
+elapsed_s=182.19 effects=235848
+elapsed_s=192.31 effects=249074
+elapsed_s=202.52 effects=263115
+elapsed_s=212.74 effects=277170
+elapsed_s=222.87 effects=289406
+elapsed_s=233.02 effects=302484
+elapsed_s=243.17 effects=315645
+elapsed_s=253.32 effects=327324
+elapsed_s=263.52 effects=341414
+elapsed_s=273.69 effects=355919
+elapsed_s=283.85 effects=369797
+elapsed_s=294.03 effects=381300
+elapsed_s=304.28 effects=393616
+elapsed_s=314.58 effects=406698
+elapsed_s=324.80 effects=418724
+elapsed_s=334.96 effects=432646
+elapsed_s=345.13 effects=445617
+elapsed_s=355.33 effects=456096
+elapsed_s=365.48 effects=467951
+elapsed_s=375.67 effects=478471
+elapsed_s=385.98 effects=491839
+elapsed_s=396.16 effects=504574
+elapsed_s=406.37 effects=516674
+elapsed_s=416.57 effects=527780
+elapsed_s=426.76 effects=537009
+elapsed_s=437.02 effects=547883
+elapsed_s=447.13 effects=559978
+elapsed_s=457.31 effects=572518
+elapsed_s=467.47 effects=583974
+elapsed_s=477.62 effects=596508
+elapsed_s=487.78 effects=609312
+elapsed_s=497.92 effects=619379
+elapsed_s=508.04 effects=632477
+elapsed_s=518.16 effects=644593
+elapsed_s=528.31 effects=657607
+elapsed_s=538.51 effects=668504
+elapsed_s=548.92 effects=681280
+elapsed_s=559.05 effects=693868
+elapsed_s=569.28 effects=704076
+elapsed_s=579.94 effects=712564
+elapsed_s=590.13 effects=724014
+elapsed_s=600.32 effects=734532
+elapsed_s=610.50 effects=746142
+elapsed_s=620.69 effects=757480
+elapsed_s=630.85 effects=768244
+elapsed_s=641.03 effects=778212
+elapsed_s=651.23 effects=788482
+elapsed_s=661.61 effects=795630
+elapsed_s=671.88 effects=798407
+elapsed_s=682.18 effects=800673
+elapsed_s=692.51 effects=807687
+elapsed_s=702.94 effects=812849
+elapsed_s=713.16 effects=822585
+elapsed_s=723.30 effects=835195
+elapsed_s=733.49 effects=847085
+elapsed_s=743.75 effects=856471
+elapsed_s=753.82 effects=865873
+elapsed_s=764.09 effects=873808
+elapsed_s=774.36 effects=885105
+elapsed_s=784.54 effects=897776
+elapsed_s=794.66 effects=910415
+elapsed_s=804.84 effects=924508
+elapsed_s=814.95 effects=939525
+elapsed_s=825.14 effects=954193
+elapsed_s=835.35 effects=967738
+elapsed_s=845.61 effects=981719
+elapsed_s=855.80 effects=995885
+elapsed_s=866.01 effects=1000000
+drain_seconds=866.012 completed_per_second=1154.72
+10s_window_from_first_finish|completed
+0|15218
+1|16363
+2|16063
+3|14706
+4|13127
+5|10378
+6|6968
+7|5274
+8|11879
+9|14053
+10|13562
+11|12776
+12|13007
+13|14373
+14|14345
+15|14400
+16|12886
+17|13565
+18|13185
+19|14183
+20|13744
+21|12319
+22|12098
+23|13168
+24|11876
+25|13139
+26|14304
+27|13577
+28|12407
+29|11607
+30|13120
+31|11933
+32|12552
+33|13126
+34|11863
+35|10806
+36|10731
+37|11800
+38|12599
+39|12115
+40|12016
+41|10565
+42|8917
+43|10571
+44|12466
+45|12037
+46|11656
+47|12359
+48|12150
+49|10365
+50|13219
+51|11595
+52|12562
+53|10854
+54|12579
+55|12366
+56|9376
+57|8187
+58|11083
+59|10354
+60|11387
+61|11135
+62|10551
+63|9807
+64|10183
+65|7762
+66|2810
+67|1699
+68|6646
+69|5030
+70|9604
+71|10405
+72|11417
+73|12090
+74|6496
+75|10803
+76|8268
+77|11618
+78|12506
+79|13490
+80|14389
+81|14792
+82|13237
+83|14158
+84|13497
+85|11748
+scrape_ms=1429.52 scheduler_queue_depth 0
+scheduler_lease_expirations_total 0
+scheduler_lag_p99_seconds 856.621625
+# TYPE stale_fence_rejections_total counter
+stale_fence_rejections_total 0
+# TYPE scheduling_lag_seconds histogram
+scheduling_lag_seconds_bucket{le="0.001"} 0
+scheduling_lag_seconds_bucket{le="0.005"} 0
+scheduling_lag_seconds_bucket{le="0.01"} 0
+scheduling_lag_seconds_bucket{le="0.025"} 0
+scheduling_lag_seconds_bucket{le="0.05"} 0
+scheduling_lag_seconds_bucket{le="0.1"} 14
+scheduling_lag_seconds_bucket{le="0.25"} 168
+scheduling_lag_seconds_bucket{le="0.5"} 487
+scheduling_lag_seconds_bucket{le="1"} 1304
+scheduling_lag_seconds_bucket{le="2.5"} 3781
+scheduling_lag_seconds_bucket{le="5"} 7720
+scheduling_lag_seconds_bucket{le="10"} 15060
+scheduling_lag_seconds_bucket{le="+Inf"} 1000000
+scheduling_lag_seconds_sum 4.10113392261177e+08
+scheduling_lag_seconds_count 1000000
+
+expected=1000000 runs=1000000 invalid=0 missing_jobs=0 manifest_missing=0 expired=0 stale_rejected=0 p99_ms=851330.16 deadline=infinity
+waiting for server to shut down.... done
+server stopped
+PASS spike

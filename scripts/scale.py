@@ -2,9 +2,9 @@
 import argparse, os, pathlib, socket, subprocess as sp, tempfile, time, urllib.request
 
 parser = argparse.ArgumentParser()
-parser.add_argument("mode", choices=["spike","fair","sustain","test"])
+parser.add_argument("mode", choices=["spike","fair","sustain","sustain-four","test"])
 mode = parser.parse_args().mode
-n = dict(spike=1000000, fair=5000000, sustain=200000, test=500)[mode]
+n = dict(spike=1000000, fair=5000000, sustain=200000, test=500)["sustain" if mode=="sustain-four" else mode]
 schedulers = 1 if mode=="fair" else 2
 workers = 6
 env = dict(os.environ, DB_POOL="6", SLOTS="64", LEASE_MS="10000", AGING_WINDOW="30s",
@@ -44,7 +44,9 @@ def measure():
     print("postgres",sql("select version(),current_setting('fsync'),current_setting('synchronous_commit')"))
     print(f"bulk jobs={n} schedulers={schedulers} workers={workers} DB_POOL=6 SLOTS=64 LEASE_MS=10000 AGING_WINDOW=30s")
     hot = mode=="fair"
-    tenant = "'hot'" if hot else "'t'||(i%8)"
+    groups=4 if mode=="sustain-four" else 8
+    print("tenants=",2 if hot else groups,sep="")
+    tenant = "'hot'" if hot else f"'t'||(i%{groups})"
     # Bound trigger queues per transaction. A common due time precedes admission.
     for lo in range(1,n+1,50000):
         hi=min(lo+49999,n)

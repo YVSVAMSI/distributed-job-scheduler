@@ -7,6 +7,8 @@ for mode in sys.argv[1:] or ("spike","fair","sustain"):
     log = Path(f"docs/evidence/{mode}.txt").read_text()
     assert re.search(r"revision=[a-f0-9]{40}",log)
     assert log.endswith("PASS "+mode+"\n")
+    if mode=="sustain-four":
+        assert "tenants=4" in log
     if mode == "fair":
         assert "hot_pending=5000000" in log and "small_effects=1" in log
         assert float(re.search(r"small_start_ms=([\d.]+)",log)[1]) < 30000
