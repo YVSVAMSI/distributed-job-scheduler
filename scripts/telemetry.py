@@ -39,9 +39,10 @@ def dashboard():
         body={"from":"now-5m","to":"now","queries":[{"refId":"A","expr":expr,
               "datasource":{"type":"prometheus","uid":uid},"range":True,"intervalMs":5000,"maxDataPoints":100}]}
         frames=get(3000,"/api/ds/query",body)["results"]["A"].get("frames",[])
-        if not frames or not frames[0]["data"]["values"][-1]:
+        values=frames[0]["data"]["values"] if frames else []
+        if len(values)<2 or not any(v is not None for v in values[-1]):
             return False
-        print("Grafana",panel["title"],expr,frames[0]["data"]["values"][-1][-5:])
+        print("Grafana",panel["title"],expr,values[-1][-5:])
     return True
 print("python3 -u scripts/telemetry.py",sp.check_output(["git","rev-parse","HEAD"],text=True).strip(),project)
 try:
