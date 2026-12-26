@@ -1,0 +1,109 @@
+Commit: 76360af566acff97d5a06e54f0b3d8a498fa8909
+Command: bash scripts/measure.sh storage
+UTC: 2026-12-26T17:09:21Z
+OS: Darwin 27.3.0 arm64
+ProductName:		macOS
+ProductVersion:		27.3
+BuildVersion:		26C62
+CPU: Apple M2 (8 logical CPUs)
+RAM: 8589934592 bytes
+PostgreSQL: PostgreSQL 16.14 on x86_64-apple-darwin24.6.0, compiled by Apple clang version 17.0.0 (clang-1700.6.3.2), 64-bit
+Processes: 1 psql client, 0 scheduler, 0 worker, 0 API, 0 etcd
+DB_POOL: none
+go version go1.27.5 darwin/arm64
+Workload: psql -X -A -v ON_ERROR_STOP=1 -f scripts/storage.sql (DATABASE_URL supplied separately)
+Timing is on.
+BEGIN
+Time: 0.055 ms
+CREATE SCHEMA
+Time: 1.604 ms
+SET
+Time: 0.035 ms
+CREATE TABLE
+Time: 5.670 ms
+CREATE TABLE
+Time: 2.312 ms
+CREATE INDEX
+Time: 0.508 ms
+CREATE INDEX
+Time: 0.426 ms
+CREATE TABLE
+Time: 0.986 ms
+CREATE INDEX
+Time: 0.451 ms
+CREATE FUNCTION
+Time: 5.061 ms
+CREATE TRIGGER
+Time: 0.114 ms
+CREATE TABLE
+Time: 2.904 ms
+CREATE INDEX
+Time: 0.655 ms
+CREATE TABLE
+Time: 1.697 ms
+CREATE FUNCTION
+Time: 0.091 ms
+CREATE TRIGGER
+Time: 0.074 ms
+CREATE INDEX
+Time: 0.356 ms
+CREATE TABLE
+Time: 0.810 ms
+CREATE INDEX
+Time: 0.388 ms
+CREATE INDEX
+Time: 0.230 ms
+CREATE INDEX
+Time: 0.256 ms
+CREATE TABLE
+Time: 0.915 ms
+INSERT 0 64
+Time: 0.351 ms
+ALTER TABLE
+Time: 0.113 ms
+ALTER TABLE
+Time: 0.036 ms
+CREATE INDEX
+Time: 0.447 ms
+ALTER TABLE
+Time: 0.040 ms
+ALTER TABLE
+Time: 0.061 ms
+CREATE INDEX
+Time: 0.245 ms
+INSERT 0 1
+Time: 0.439 ms
+ALTER TABLE
+Time: 0.037 ms
+INSERT 0 10000000
+Time: 131047.223 ms (02:11.047)
+SET CONSTRAINTS
+Time: 3.679 ms
+ALTER TABLE
+Time: 5.874 ms
+INSERT 0 1
+Time: 21.724 ms
+ANALYZE
+Time: 1918.185 ms (00:01.918)
+count|pg_size_pretty
+10000001|2644 MB
+(1 row)
+Time: 2093.283 ms (00:02.093)
+QUERY PLAN
+Limit  (cost=0.13..5.91 rows=1 width=26) (actual time=0.011..0.011 rows=1 loops=1)
+  Buffers: shared hit=3
+  ->  LockRows  (cost=0.13..5.91 rows=1 width=26) (actual time=0.010..0.010 rows=1 loops=1)
+        Buffers: shared hit=3
+        ->  Index Scan using ready on runs  (cost=0.13..5.90 rows=1 width=26) (actual time=0.004..0.004 rows=1 loops=1)
+              Index Cond: ((tenant = 'archive'::text) AND (available <= now()))
+              Filter: (state = 'pending'::text)
+              Buffers: shared hit=2
+Planning:
+  Buffers: shared hit=38
+Planning Time: 0.322 ms
+Execution Time: 0.020 ms
+(12 rows)
+Time: 2.196 ms
+ROLLBACK
+Time: 184.110 ms
+Exit status: 0

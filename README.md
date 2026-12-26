@@ -2,19 +2,20 @@
 
 A Go service that schedules one-time and recurring jobs across a cluster of workers. It recovers interrupted jobs and prevents a worker that wakes up after losing its lease from overwriting a newer result.
 
-**[120 of 120 jobs completed](docs/chaos.txt)** during a test that killed the scheduler leader and a worker, paused a second worker and cut the remaining worker’s gRPC connection. The system rejected **28 stale completions**. The [offline checker](docs/checker.md) verified one committed result per run.
+**Recovery evidence** · The historical chaos figures are [from commit e0d1e9c, raw log not retained](docs/evidence/CHAOS-PENDING.md). The revised fault workload has not run. The [race suite](docs/evidence/tests-3493415.txt) includes a deterministic stale-worker test.
 
 [Architecture](#architecture) · [Performance](#performance) · [Quick start](#quick-start) · [Reproduce the failure test](#reproduce-the-failure-test) · [Design decisions](docs/design.md)
 
 ## Performance
 
-| Experiment | Observed result | Evidence |
-|---|---|---|
-| 10,000 jobs across 12 schedulers and 12 workers | **1,117 jobs/s** with **184 ms** p99 scheduling delay and zero expired leases | [Benchmark output](docs/benchmark.txt) |
-| 120 jobs under process and network failures | **6.97 s** from submission to observed completion, including fault injection. Zero missing or invalid runs | [Chaos log](docs/chaos.txt) |
-| One ready run among 10 million synthetic history rows | **0.205 ms** for a warm-cache index lookup. The table and indexes occupied 2,578 MB | [PostgreSQL query plan](docs/storage.txt) |
+| Submitted jobs | Schedulers + workers | Elapsed | Throughput | p99 start delay | Raw output |
+|---:|---:|---:|---:|---:|---|
+| 3,000 | 10 + 10 | 3.563 s | 842.0 jobs/s | 629.18 ms | [Run A](docs/evidence/3000.txt) |
+| 10,000 | 12 + 12 | 10.873 s | 919.7 jobs/s | 608.87 ms | [Run B](docs/evidence/10000.txt) |
 
-All measurements come from a single Apple Silicon Mac. The throughput benchmark used zero-duration handlers to isolate scheduling overhead. The storage experiment measured a single lookup. [Methodology and commands](#benchmark-methodology) cover both experiments.
+Both runs completed with zero missing IDs, invalid results or expired leases on one Apple Silicon Mac. They used zero-duration handlers. [Methodology and commands](#benchmark-methodology) explain the timing and limits.
+
+**Storage probe** · [PostgreSQL output and query plan](docs/evidence/storage.txt) show 10,000,001 rows occupying 2644 MB with indexes. A warm-cache lookup for one pending run amid synthetic history took 0.020 ms. This measures a single lookup. The [full claim plan](docs/claim-plan.txt) includes tenant selection, epoch validation and the guarded update.
 
 ## Architecture
 
@@ -50,7 +51,7 @@ The [SIGSTOP test](store_test.go) forces this sequence with a real subprocess. E
 | Time and dependencies | [Timezone-aware cron](cron.go) handles skipped and repeated local times. One-time jobs can wait for multiple parents to succeed |
 | Observability | OpenTelemetry traces connect submission, dispatch and execution. Prometheus and Grafana track p99 delay, ready queue depth and expired leases |
 
-**A bottleneck found during testing.** The first 20-process benchmark exhausted PostgreSQL connections. Eight connections per process allowed the API and execution processes to open 168 connections. Reducing the pool to four per process brought the budget down to 84. The rerun finished 3,000 jobs in 1.805 seconds. [Debugging notes](docs/bugs.md) cover this failure and the race that initially hid stale completions.
+[Debugging notes](docs/bugs.md) describe connection budgeting, rejected failure reports and priority starvation. [Captured configuration](docs/evidence/config.txt) lists API limits, ports, workload settings and defaults.
 
 ## Quick start
 
@@ -111,7 +112,7 @@ GET returns the definition and latest 100 runs. DELETE cancels future and unfini
 
 ## Reproduce the failure test
 
-Run the native lab on a Unix host with Go 1.27.5, PostgreSQL 16 tools including `pg_config`, etcd, Python 3 and a C compiler. The [lab script](scripts/lab.sh) runs `go vet` and the [15 race-enabled tests](docs/tests.txt) before starting the cluster against a private PostgreSQL instance.
+Run the native lab on a Unix host with Go 1.27.5, PostgreSQL 16 tools including `pg_config`, etcd, Python 3 and a C compiler. The [lab script](scripts/lab.sh) runs `go vet` and the [race-enabled tests](docs/evidence/tests-3493415.txt) before starting the cluster against a private PostgreSQL instance.
 
 ```sh
 scripts/lab.sh
@@ -130,24 +131,19 @@ Look for `invalid=0 missing_jobs=0`. Lease expirations can exceed the job count 
 <details>
 <summary><strong>Workload, latency definitions, storage fixture and reproduction commands</strong></summary>
 
-Single Apple Silicon Mac, local PostgreSQL 16.14, native Go processes and one etcd member. These are individual observations. They include HTTP submission by 12 Python threads through the final polling observation of all completed jobs. Lag is scheduled time to first worker start measured by PostgreSQL. The benchmark uses eight tenants and zero-duration handlers.
+The benchmark measures elapsed time from the start of concurrent HTTP submission through the final database poll observing all runs done. PostgreSQL measures delay from scheduled time to first worker start. The [workload settings](docs/evidence/config.txt) include the submission thread count and tenant distribution. Both experiments use local processes with a single PostgreSQL instance and a single etcd member. Their pool sizes and workloads differ. These are individual observations, with no claim of a scaling curve or sustained throughput.
 
-| Workload | Schedulers + workers | Completed | Elapsed | Jobs/s | p99 lag |
-|---|---:|---:|---:|---:|---:|
-| Initial benchmark after pool tuning | 10 + 10 | 3,000 | 1.805 s | 1,662 | 107.46 ms |
-| [Larger benchmark](docs/benchmark.txt) | 12 + 12 | 10,000 | 8.951 s | 1,117 | 183.73 ms |
-| [Chaos with Toxiproxy](docs/chaos.txt) | 3 + 3 initially | 120 | 6.974 s | 17.2 | 4,318.36 ms |
+The storage probe inserts synthetic historical rows with auditing disabled for that insertion, restores auditing, adds a pending row, analyzes the table and rolls back. It requires several GB of free disk. It does not exercise ten million executions or a simultaneous backlog of that size.
 
-The recorded chaos run saw 170 expired leases, 28 rejected lower-token completions, zero missing jobs and zero invalid runs. All finished within 30 seconds of fault injection ending. The checker verifies one committed effect per run. The 10,000-job run had zero expirations. The two benchmarks used different pool sizes and workloads, so they do not establish a scaling curve. Sustained multi-thousand throughput remains unproven.
-
-The [storage probe](docs/storage.txt) counted **10,000,001 runs** using 2,578 MB including indexes. With ten million synthetic historical rows and one pending row, the ready index lookup executed in 0.205 ms on a warm cache. The fixture disabled audit insertion for historical rows and rolled back. This measures storage and a single lookup, excluding the cost of executing those jobs, a full multi-tenant claim or ten million simultaneous pending jobs.
+Supply a disposable PostgreSQL keyword DATABASE_URL with permission to create schemas. Use the same native dependencies as the lab. Each measurement prints the source revision, full command, hardware, process counts, pool size and database version. Run on a separate checkout to avoid replacing the committed evidence.
 
 ```sh
-scripts/lab.sh --bench --nodes 10 --jobs 3000
-DB_POOL=3 scripts/lab.sh --bench --nodes 12 --jobs 10000
-# Use a disposable PostgreSQL database with several GB free for the storage probe
-psql "$DATABASE_URL" -X -f scripts/storage.sql
+bash scripts/measure.sh 3000
+bash scripts/measure.sh 10000
+bash scripts/measure.sh storage
 ```
+
+The recorded SHA identifies the scheduler source used by the measurement wrapper. The wrapper and logs were committed together afterward. [Verification script](scripts/verify-evidence.py) checks the retained output against the headline results.
 
 </details>
 

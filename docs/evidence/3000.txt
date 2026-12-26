@@ -1,0 +1,19 @@
+Commit: 76360af566acff97d5a06e54f0b3d8a498fa8909
+Command: bash scripts/measure.sh 3000
+UTC: 2026-12-26T17:09:00Z
+OS: Darwin 27.3.0 arm64
+ProductName:		macOS
+ProductVersion:		27.3
+BuildVersion:		26C62
+CPU: Apple M2 (8 logical CPUs)
+RAM: 8589934592 bytes
+PostgreSQL: PostgreSQL 16.14 on x86_64-apple-darwin24.6.0, compiled by Apple clang version 17.0.0 (clang-1700.6.3.2), 64-bit
+Processes: 10 schedulers, 10 workers, 1 API, 1 etcd, 1 Python client
+DB_POOL: 4
+go version go1.27.5 darwin/arm64
+Workload: python3 scripts/demo.py --nodes 10 --bench --jobs 3000 (DATABASE_URL supplied separately)
+demo_3b1fc290c0d2 submitted 3000
+elapsed=3.563s throughput=842.0/s
+expected=3000 runs=3000 invalid=0 missing_jobs=0 manifest_missing=0 expired=0 stale_rejected=0 p99_ms=629.18 deadline=2026-12-26 22:39:37.194088+05:30
+Retained SQL schema and logs: demo_3b1fc290c0d2 .local/demo_3b1fc290c0d2
+Exit status: 0
