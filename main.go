@@ -3,12 +3,14 @@ package main
 import (
 	"database/sql"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials"
 	"log"
 	"net"
 	"net/http"
 	"os"
 	"scheduler/rpc"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -31,7 +33,18 @@ func main() {
 	}
 	role := os.Args[1]
 	tracing(role)
-	db, e := sql.Open("postgres", os.Getenv("DATABASE_URL"))
+	dsn := os.Getenv("DATABASE_URL")
+	if path, ok := os.LookupEnv("DATABASE_URL_FILE"); ok {
+		raw, err := os.ReadFile(path)
+		if err != nil {
+			log.Fatal(err)
+		}
+		dsn = strings.TrimSpace(string(raw))
+		if dsn == "" {
+			log.Fatal("empty database secret")
+		}
+	}
+	db, e := sql.Open("postgres", dsn)
 	if e != nil {
 		log.Fatal(e)
 	}
@@ -46,7 +59,17 @@ func main() {
 		_, e = db.Exec(schema)
 	case "api":
 		srv := http.Server{Addr: env("LISTEN", ":8080"), Handler: s.api(), ReadHeaderTimeout: 5 * time.Second}
-		e = srv.ListenAndServe()
+		cfg, err := transportTLS()
+		if err != nil {
+			log.Fatal(err)
+		}
+		if cfg != nil {
+			srv.Handler = s.protectedAPI()
+			srv.TLSConfig = cfg
+			e = srv.ListenAndServeTLS("", "")
+		} else {
+			e = srv.ListenAndServe()
+		}
 	case "scheduler":
 		s.schedule(env("NODE_ID", host+"-"+strconv.Itoa(os.Getpid())), num("SLOTS", "32"))
 	case "worker":
@@ -58,7 +81,16 @@ func main() {
 		if err != nil {
 			log.Fatal(err)
 		}
-		g := grpc.NewServer()
+		cfg, err := transportTLS()
+		if err != nil {
+			log.Fatal(err)
+		}
+		var opts []grpc.ServerOption
+		if cfg != nil {
+			cfg.VerifyConnection = requirePeer("scheduler")
+			opts = append(opts, grpc.Creds(credentials.NewTLS(cfg)))
+		}
+		g := grpc.NewServer(opts...)
 		rpc.RegisterWorkerServer(g, &worker{s: s, slots: make(chan struct{}, num("SLOTS", "32"))})
 		register("worker", env("ADVERTISE", host+":9000"))
 		e = g.Serve(ln)

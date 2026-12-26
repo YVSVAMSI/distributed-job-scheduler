@@ -155,9 +155,29 @@ func (s Store) cancel(id string) error {
 	}
 	return tx.Commit()
 }
-func (s Store) api() *http.ServeMux {
+func (s Store) api() *http.ServeMux { return s.routes(false) }
+
+func (s Store) routes(protected bool) *http.ServeMux {
 	m := http.NewServeMux()
-	m.HandleFunc("GET /metrics", s.metrics)
+	m.HandleFunc("GET /metrics", func(w http.ResponseWriter, r *http.Request) {
+		if protected && identity(r.TLS) != "monitor" {
+			w.WriteHeader(403)
+			return
+		}
+		s.metrics(w, r)
+	})
+	// Jobs and their tenant are immutable. Check the resolved ID before either read or cancellation.
+	owns := func(w http.ResponseWriter, r *http.Request) bool {
+		if !protected {
+			return true
+		}
+		var tenant string
+		if err := s.QueryRow("select tenant from jobs where id=$1", r.PathValue("id")).Scan(&tenant); err != nil || identity(r.TLS) != "tenant:"+tenant {
+			http.NotFound(w, r)
+			return false
+		}
+		return true
+	}
 	m.HandleFunc("POST /jobs", func(w http.ResponseWriter, r *http.Request) {
 		var j Job
 		raw, e := io.ReadAll(http.MaxBytesReader(w, r.Body, 65536))
@@ -173,6 +193,10 @@ func (s Store) api() *http.ServeMux {
 		}
 		if dec.Decode(new(any)) != io.EOF {
 			http.Error(w, "expected one JSON object", 400)
+			return
+		}
+		if protected && identity(r.TLS) != "tenant:"+j.Tenant {
+			w.WriteHeader(403)
 			return
 		}
 		parent, operation := span("", "submit", 0)
@@ -196,6 +220,9 @@ func (s Store) api() *http.ServeMux {
 		json.NewEncoder(w).Encode(map[string]string{"id": id})
 	})
 	m.HandleFunc("GET /jobs/{id}", func(w http.ResponseWriter, r *http.Request) {
+		if !owns(w, r) {
+			return
+		}
 		var data []byte
 		e := s.QueryRow(`SELECT (to_jsonb(j)-'trace'-'request_key'-'request_body')||jsonb_build_object('runs',coalesce((SELECT jsonb_agg(x) FROM (SELECT r.*,f.result FROM runs r LEFT JOIN effects f ON r.id=f.run_id WHERE job_id=j.id ORDER BY scheduled_for DESC LIMIT 100)x),'[]')) FROM jobs j WHERE id=$1`, r.PathValue("id")).Scan(&data)
 		if e != nil {
@@ -206,6 +233,9 @@ func (s Store) api() *http.ServeMux {
 		w.Write(data)
 	})
 	m.HandleFunc("DELETE /jobs/{id}", func(w http.ResponseWriter, r *http.Request) {
+		if !owns(w, r) {
+			return
+		}
 		if e := s.cancel(r.PathValue("id")); e != nil {
 			respond(w, e)
 			return

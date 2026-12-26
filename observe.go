@@ -38,9 +38,9 @@ func span(parent, name string, id int64) (string, trace.Span) {
 }
 func (s Store) metrics(w http.ResponseWriter, r *http.Request) {
 	bounds := []string{"0.001", "0.005", "0.01", "0.025", "0.05", "0.1", "0.25", "0.5", "1", "2.5", "5", "10"}
-	var depth, expired, rejected, count int64
+	var depth, expired, rejected, lower, count int64
 	var lag, sum float64
-	dest := []any{&depth, &expired, &rejected, &lag, &sum, &count}
+	dest := []any{&depth, &expired, &rejected, &lower, &lag, &sum, &count}
 	counts := make([]int64, len(bounds))
 	var filters []string
 	for i, b := range bounds {
@@ -52,6 +52,7 @@ func (s Store) metrics(w http.ResponseWriter, r *http.Request) {
 (SELECT count(*) FROM runs WHERE state='pending' AND available<=now()),
 (SELECT count(*) FROM events WHERE kind='expired'),
 (SELECT count(*) FROM events WHERE kind='rejected'),
+(SELECT count(*) FROM events WHERE kind='rejected' AND token<current_token),
 coalesce(percentile_cont(.99) WITHIN GROUP(ORDER BY delay) FILTER(WHERE started>now()-interval '5 minutes'),0),
 coalesce(sum(delay),0),count(*),`+strings.Join(filters, ",")+`
 FROM (SELECT started,extract(epoch FROM started-scheduled_for) AS delay FROM runs WHERE started IS NOT NULL) samples`).Scan(dest...)
@@ -62,6 +63,7 @@ FROM (SELECT started,extract(epoch FROM started-scheduled_for) AS delay FROM run
 	w.Header().Set("Content-Type", "text/plain; version=0.0.4")
 	fmt.Fprintf(w, "scheduler_queue_depth %d\nscheduler_lease_expirations_total %d\nscheduler_lag_p99_seconds %f\n", depth, expired, lag)
 	fmt.Fprintf(w, "# TYPE stale_fence_rejections_total counter\nstale_fence_rejections_total %d\n# TYPE scheduling_lag_seconds histogram\n", rejected)
+	fmt.Fprintf(w, "# TYPE scheduler_lower_token_rejections_total counter\nscheduler_lower_token_rejections_total %d\n", lower)
 	for i, b := range bounds {
 		fmt.Fprintf(w, "scheduling_lag_seconds_bucket{le=%q} %d\n", b, counts[i])
 	}

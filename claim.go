@@ -1,6 +1,7 @@
 package main
 
 import (
+	"database/sql"
 	"fmt"
 	"github.com/lib/pq"
 	"time"
@@ -8,11 +9,19 @@ import (
 
 // Lock tenant and run together. A concurrent poll may skip a busy tenant.
 func (s Store) claimOwned(g grants) (c Claim, err error) {
+	return s.claimPrepared(g, nil)
+}
+func (s Store) claimPrepared(g grants, stmt *sql.Stmt) (c Claim, err error) {
 	window, e := time.ParseDuration(env("AGING_WINDOW", "30s"))
 	if e != nil || window < time.Microsecond {
 		return c, fmt.Errorf("invalid AGING_WINDOW")
 	}
-	err = s.QueryRow(claimSQL, pq.Array(g.shards), s.lease.Milliseconds(), pq.Array(g.epochs), window.Microseconds()).Scan(&c.ID, &c.Token)
+	args := []any{pq.Array(g.shards), s.lease.Milliseconds(), pq.Array(g.epochs), window.Microseconds()}
+	if stmt != nil {
+		err = stmt.QueryRow(args...).Scan(&c.ID, &c.Token)
+	} else {
+		err = s.QueryRow(claimSQL, args...).Scan(&c.ID, &c.Token)
+	}
 	return
 }
 

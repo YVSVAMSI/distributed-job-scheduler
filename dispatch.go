@@ -6,7 +6,7 @@ import (
 	"encoding/json"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/credentials/insecure"
+
 	"google.golang.org/grpc/status"
 	"log"
 	"math/rand/v2"
@@ -102,6 +102,15 @@ func (s Store) dispatch(conn *grpc.ClientConn, c Claim) {
 	}
 }
 func (s Store) schedule(id string, limit int) {
+	creds, err := workerTransport()
+	if err != nil {
+		log.Fatal(err)
+	}
+	stmt, err := s.Prepare(claimSQL)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer stmt.Close()
 	client, session := register("scheduler", id)
 	go s.elect(client, session, id)
 	go func() {
@@ -125,7 +134,7 @@ func (s Store) schedule(id string, limit int) {
 		for _, addr := range r.workers {
 			active[addr] = true
 			if conns[addr] == nil {
-				cc, e := grpc.NewClient(addr, grpc.WithTransportCredentials(insecure.NewCredentials()))
+				cc, e := grpc.NewClient(addr, grpc.WithTransportCredentials(creds.Clone()))
 				if e != nil {
 					log.Fatal(e)
 				}
@@ -145,7 +154,7 @@ func (s Store) schedule(id string, limit int) {
 				continue
 			}
 			slots <- struct{}{}
-			c, e := s.claimOwned(r.grants)
+			c, e := s.claimPrepared(r.grants, stmt)
 			if e != nil {
 				<-slots
 				if e != sql.ErrNoRows {
