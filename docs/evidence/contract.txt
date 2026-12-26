@@ -1,0 +1,19 @@
+Commit: 4a864947158910befc9278c08444bf0ca60015e8
+Command: bash scripts/contract-evidence.sh
+HEAD:api.go:127:			if _, e = tx.Exec("UPDATE runs SET state='blocked' WHERE job_id=$1", id); e != nil {
+HEAD:api.go:137:JOIN dependencies d ON d.child=r.job_id JOIN runs p ON p.job_id=d.parent
+HEAD:api.go:152:	_, e = tx.Exec("UPDATE runs SET state='cancelled',finished=clock_timestamp(),lease_expiry=NULL WHERE job_id=$1 AND state NOT IN ('done','dead','cancelled')", id)
+HEAD:api.go:180:		id, replay, e := s.create(j, parent, r.Header.Get("Idempotency-Key"), raw)
+HEAD:api.go:182:			http.Error(w, e.Error(), 409)
+HEAD:api.go:190:		operation.SetAttributes(attribute.String("job.id", id))
+HEAD:api.go:192:			w.WriteHeader(200)
+HEAD:api.go:194:			w.WriteHeader(201)
+HEAD:api.go:200:		e := s.QueryRow(`SELECT (to_jsonb(j)-'trace'-'request_key'-'request_body')||jsonb_build_object('runs',coalesce((SELECT jsonb_agg(x) FROM (SELECT r.*,f.result FROM runs r LEFT JOIN effects f ON r.id=f.run_id WHERE job_id=j.id ORDER BY scheduled_for DESC LIMIT 100)x),'[]')) FROM jobs j WHERE id=$1`, r.PathValue("id")).Scan(&data)
+HEAD:api.go:213:		w.WriteHeader(204)
+HEAD:idempotency_test.go:21:		r.Header.Set("Idempotency-Key", "key")
+HEAD:idempotency_test.go:39:	if codes[201] != 1 || codes[200] != 7 || len(ids) != 1 || ids[""] {
+HEAD:idempotency_test.go:45:	if v := post(`{"tenant":"a","priority":2}`); v.code != 409 {
+HEAD:scripts/smoke.py:16:a = request(body={"tenant":"lab","payload":{"text":"parent","fail_first":1}})["id"]
+HEAD:trace_test.go:51:		t.Logf("name=%q trace=%s span=%s parent=%s", sp.Name, sp.SpanContext.TraceID(), sp.SpanContext.SpanID(), sp.Parent.SpanID())
+HEAD:trace_test.go:54:	if !a.SpanContext.IsValid() || !b.SpanContext.IsValid() || !d.SpanContext.IsValid() || a.Parent.IsValid() || a.SpanContext.TraceID() != b.SpanContext.TraceID() || b.SpanContext.TraceID() != d.SpanContext.TraceID() || b.Parent.SpanID() != a.SpanContext.SpanID() || d.Parent.SpanID() != b.SpanContext.SpanID() {
+HEAD:trace_test.go:59:		if attr.Key == "job.id" && attr.Value.AsString() == j.ID {

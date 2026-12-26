@@ -6,7 +6,7 @@ Imagine worker A pauses with token 7. Its lease expires, B claims token 8 and fi
 
 **What happens when schedulers disagree on shard ownership?**
 
-They may both poll. The locked row and pending-state predicate serialize the transition. Only the winner receives the current ticket. Even a repeated RPC with that ticket can transition from leased to running once. The election controls distribution. PostgreSQL controls who may write.
+They may both poll. A committed transfer invalidates the previous epoch, so the old owner cannot claim or commit with it. Within an epoch the locked row and pending-state predicate serialize the transition. Only the winner receives the current ticket. Even a repeated RPC with that ticket can transition from leased to running once. The election controls distribution. PostgreSQL controls who may write.
 
 **How does cron survive failover?**
 

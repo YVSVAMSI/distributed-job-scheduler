@@ -2,7 +2,7 @@
 
 ## PostgreSQL connection exhaustion
 
-The first 10-scheduler, 10-worker benchmark failed during submission. PostgreSQL reported too many clients. Eight connections per process allowed 168 across those processes and the API alone. I lowered the default to four and exposed DB_POOL. The 24-process benchmark used three each. Budget connections across all replicas, including maintenance and administrative traffic.
+A previous benchmark failed during submission when PostgreSQL reported too many clients. The original error log was not retained. The pool is now configurable via DB_POOL. The [smaller](evidence/3000.txt) and [larger](evidence/10000.txt) runs record their process counts and limits. Budget connections across all replicas, including maintenance and administrative traffic.
 
 ## A paused process can miss the completion race
 

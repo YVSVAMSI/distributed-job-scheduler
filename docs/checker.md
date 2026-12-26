@@ -6,10 +6,10 @@ To recheck while that database is running, substitute the schema and deadline pr
 
 ```sh
 export DATABASE_URL="$DATABASE_URL options=-csearch_path=demo_example"
-EXPECTED=120 DEADLINE='2026-12-26T15:54:58Z' ./scheduler check --manifest .local/demo_example/submitted.txt --expect-rejections 1
+EXPECTED="$SUBMITTED_COUNT" DEADLINE="$RECOVERY_DEADLINE" ./scheduler check --manifest .local/demo_example/submitted.txt --expect-rejections 1
 ```
 
-The deadline comes from the database clock just after fault injection ends, with a 30-second recovery allowance. The checker reads a single SQL snapshot. Its default deadline of infinity omits the time bound. Supply the external expected run count, especially for cron jobs. The default is one.
+The deadline comes from the database clock just after fault injection ends, with a 30-second recovery allowance. The checker reads a single SQL snapshot. Its default deadline of infinity omits the time bound. Supply the external expected run count, especially for cron jobs. Without a manifest the default is one.
 
 | Evidence | Failure condition |
 |---|---|
@@ -20,12 +20,12 @@ The deadline comes from the database clock just after fault injection ends, with
 | Result row and payload | Missing effect, wrong token or wrong demo result |
 | Terminal state and timing | Missing or multiple commits, early start, negative elapsed time or completion past deadline |
 
-The stale counter includes only rejected attempts with a lower token. Expired same-token rejections are recorded separately by the predicate `kind='rejected' AND token=current_token`. A zero stale count fails the fault workload. The benchmark leaves the minimum at zero. The deterministic SIGSTOP test forces one lower-token completion and requires the rejection.
+The stale counter includes only rejected attempts with a lower token. Same-token rejections include expiry, cancellation, duplicate completion and stale shard epochs. Inspect the reason column to distinguish them. A zero stale count fails the fault workload. The benchmark leaves the minimum at zero. The deterministic SIGSTOP test forces one lower-token completion and requires the rejection.
 
 The checker assumes the database and audit trigger are trusted. It cannot reconstruct an unrecorded external request or infer a missing never-materialized cron occurrence without an independent expected schedule. It treats cancellations and exhausted retries as failures in this workload. Forensic queries include
 
 ```sql
-SELECT seq, run_id, kind, token, current_token, at
+SELECT seq, run_id, kind, token, current_token, reason, at
 FROM events
 WHERE run_id IN (SELECT run_id FROM events WHERE kind='rejected')
 ORDER BY run_id, seq;

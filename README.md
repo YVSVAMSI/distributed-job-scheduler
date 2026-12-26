@@ -1,8 +1,8 @@
 # Distributed Job Scheduler
 
-A Go service that schedules one-time and recurring jobs across a cluster of workers. It recovers interrupted jobs and prevents a worker that wakes up after losing its lease from overwriting a newer result.
+A Go service that schedules one-time and recurring jobs across a cluster of workers. PostgreSQL rejects writes from expired workers. Schedulers recover unfinished runs while retry budget remains.
 
-**Recovery evidence** · The historical chaos figures are [from commit e0d1e9c, raw log not retained](docs/evidence/CHAOS-PENDING.md). The revised fault workload has not run. The [race suite](docs/evidence/tests-3493415.txt) includes a deterministic stale-worker test.
+[Race suite](docs/evidence/tests-3493415.txt) · [Trace continuity](docs/trace-check.txt) · [Claim plan](docs/claim-plan.txt) · [How to verify the results](docs/evidence/README.md)
 
 [Architecture](#architecture) · [Performance](#performance) · [Quick start](#quick-start) · [Reproduce the failure test](#reproduce-the-failure-test) · [Design decisions](docs/design.md)
 
@@ -24,32 +24,32 @@ flowchart LR
     C[Client] -->|HTTP| A[Go API]
     A -->|Submit, query, cancel| P[(PostgreSQL)]
     S[Schedulers] -->|Claim due runs| P
-    S <-->|Election and 64 shards| E[(etcd)]
+    S <-->|Elections and shard map| E[(etcd)]
     S -->|gRPC run ID + token| W[Workers]
     W -->|Register endpoints| E
     W -->|Renew lease and commit result| P
     I[Invariant checker] -->|Audit history| P
 ```
 
-**etcd coordinates ownership. PostgreSQL decides which attempt can commit.** If two schedulers briefly believe they own the same shard, they still compete for a row lock. The [claim query](claim.go) uses `FOR UPDATE SKIP LOCKED` to reserve a run and issue a monotonically increasing fencing token in one statement.
+**Two checks protect each result.** The etcd leader assigns shards. A committed ownership change advances the shard epoch in PostgreSQL. A scheduler holding an old epoch cannot claim a run in that shard. The [claim statement](claim.go) verifies the epoch, locks eligible work with `SKIP LOCKED` and increments the run’s fencing token.
 
-### When a worker comes back late
+If a paused worker resumes after another attempt takes over, its token is obsolete. The [reporting transaction](store.go) checks the token, the current shard epoch, the running state and lease expiry on the database clock. A rejected success or failure records an event. A successful completion commits the demo effect with the run in one transaction.
 
-1. Worker A claims a run with token 7 and pauses long enough for its lease to expire.
-2. Worker B reclaims the run with token 8 and commits its result.
-3. Worker A resumes and submits token 7. The [completion transaction](store.go) checks the current token, run state and expiry using PostgreSQL’s clock. It rejects the write and records the attempt.
-
-The [SIGSTOP test](store_test.go) forces this sequence with a real subprocess. Execution is **at least once**. The demo stores the effect and completion together, using the run ID as a unique key. An external service must also deduplicate by run ID to make retries safe.
+**Execution can repeat.** The run ID deduplicates the local effect. External services must deduplicate that same ID. The [design](docs/design.md) describes the retry budget and conditions for progress.
 
 ### Scheduling and operations
 
 | Concern | Implementation |
 |---|---|
 | Failover | [Leased etcd membership and rendezvous hashing](coord.go) redistribute shards when schedulers join or leave |
-| Traffic spikes | [Tenant rate limits and priorities](claim.go), bounded worker concurrency, jittered dispatch and backpressure |
+| Traffic spikes | [Tenant rate limits and priority aging](claim.go), bounded worker concurrency, jittered dispatch and backpressure |
 | Retries | Renewable leases, exponential backoff with jitter, a per-job attempt budget and a terminal dead-letter state |
-| Time and dependencies | [Timezone-aware cron](cron.go) handles skipped and repeated local times. One-time jobs can wait for multiple parents to succeed |
+| Time and dependencies | [Timezone-aware cron](cron.go) handles skipped and repeated local times. Submission checks for cycles. A child waits for all parents to succeed |
 | Observability | OpenTelemetry traces connect submission, dispatch and execution. Prometheus and Grafana track p99 delay, ready queue depth and expired leases |
+
+**Aging.** Within a tenant, runs waiting at least `AGING_WINDOW` (default `30s`) tie the highest priority. The oldest eligible aged run wins. This prevents newer arrivals from bypassing it. Queue length, rate limits and available workers still affect start time.
+
+**Metrics.** The [metrics endpoint](observe.go) retains the existing `scheduler_*` series and adds the cumulative `scheduling_lag_seconds` histogram and `stale_fence_rejections_total`. The counter includes every rejected report. The [offline checker](docs/checker.md) separately counts lower-token rejections.
 
 [Debugging notes](docs/bugs.md) describe connection budgeting, rejected failure reports and priority starvation. [Captured configuration](docs/evidence/config.txt) lists API limits, ports, workload settings and defaults.
 
@@ -65,7 +65,7 @@ curl -fsS --retry 15 --retry-connrefused --retry-delay 2 http://localhost:8080/m
 python3 scripts/smoke.py
 ```
 
-The [smoke test](scripts/smoke.py) submits a job that deliberately fails once, verifies its child starts only after the retry succeeds, then creates and cancels a cron schedule. Both Compose and local Kubernetes passed this test.
+The [smoke test](scripts/smoke.py) submits a job that deliberately fails once, verifies its child starts only after the retry succeeds, then creates and cancels a cron schedule.
 
 | Local service | What to inspect |
 |---|---|
@@ -77,11 +77,12 @@ Stop the stack with `docker compose down`. Named volumes retain data.
 
 ### Submit a job
 
-This eight-second task must renew its five-second lease. The first attempt fails deliberately. Run the final command again to see the attempt count, fencing token and result change.
+The demo handler can wait, simulate a failure and store text. The example deliberately fails on its first attempt. Repeat the POST unchanged to retrieve the same job ID. Repeat the GET to inspect progress.
 
 ```sh
 JOB_ID=$(curl -fsS http://localhost:8080/jobs -H 'Content-Type: application/json' \
-  -d '{"tenant":"lab","priority":7,"max_attempts":5,"payload":{"text":"invoice-42","duration_ms":8000,"fail_first":1}}' \
+  -H 'Idempotency-Key: invoice-demo' \
+  -d '{"tenant":"lab","payload":{"text":"invoice","fail_first":1}}' \
   | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')
 curl -fsS "http://localhost:8080/jobs/$JOB_ID" | python3 -m json.tool
 ```
@@ -101,30 +102,22 @@ curl -i -X DELETE "http://localhost:8080/jobs/<cron-job-id>"
 | tenant | Required, up to 128 bytes |
 | at | RFC 3339 timestamp for a one-time job. Defaults to database time |
 | cron, timezone, missed | Five fields, IANA zone default UTC, and once, skip or catchup. Omit at for cron |
-| priority | 0–9, highest first within a tenant |
+| priority | 0–9, subject to aging within a tenant |
 | max_attempts | 1–100, default 4 including the first attempt |
 | depends_on | Up to 100 UUIDs for existing one-time jobs in the same tenant. All must succeed |
 | payload | Demo handler waits duration_ms (up to a day), fails the first fail_first attempts, then stores text |
 
-GET returns the definition and latest 100 runs. DELETE cancels future and unfinished work. Retrying a POST creates another definition. The worker deliberately runs a bounded demonstration handler. To add real handlers, implement them in [dispatch.go](dispatch.go) and preserve the effect contract in [store.go](store.go). Use the run ID as the idempotency key across attempts.
+GET returns the definition and latest 100 runs. DELETE cancels future and unfinished work. Without an Idempotency-Key header, a new POST creates another definition. A key is scoped to its tenant. For valid submissions, the initial request returns HTTP 201, an identical byte-for-byte replay returns HTTP 200 with the same ID, and a changed body returns HTTP 409. Even whitespace differences count. See the [HTTP contract](docs/evidence/contract.txt), [concurrent request test](idempotency_test.go) and [recorded test output](docs/evidence/tests-3493415.txt). The worker deliberately runs a bounded demonstration handler. To add real handlers, implement them in [dispatch.go](dispatch.go) and preserve the effect contract in [store.go](store.go). Use the run ID as the idempotency key across attempts.
 
 </details>
 
 ## Reproduce the failure test
 
-Run the native lab on a Unix host with Go 1.27.5, PostgreSQL 16 tools including `pg_config`, etcd, Python 3 and a C compiler. The [lab script](scripts/lab.sh) runs `go vet` and the [race-enabled tests](docs/evidence/tests-3493415.txt) before starting the cluster against a private PostgreSQL instance.
+**Pending.** Historical chaos figures are [from commit e0d1e9c, raw log not retained](docs/evidence/CHAOS-PENDING.md). The revised fault workload has not been run. The deterministic [worker suspension test](store_test.go) is included in the race suite.
 
-```sh
-scripts/lab.sh
-# To include a network partition, install Toxiproxy locally once
-mkdir -p .local/bin
-GOBIN="$PWD/.local/bin" CGO_ENABLED=0 go install github.com/Shopify/toxiproxy/v2/cmd/server@v2.12.0
-scripts/lab.sh --toxiproxy .local/bin/server
-```
+The native lab requires a Unix host with Go, a C compiler, Python, PostgreSQL tools and etcd. Follow the [fault injection instructions](docs/evidence/CHAOS-PENDING.md) only in an isolated environment where terminating test processes is permitted. The script kills the elected leader and a worker, pauses another worker and can interrupt gRPC with Toxiproxy. It alters diagnostic timestamps only. The host clock stays unchanged.
 
-The harness starts all roles on loopback. After 90 of 120 tasks start, it kills the elected leader and a seeded random worker, pauses another worker for three seconds and optionally disables a survivor's gRPC proxy for 1.7 seconds. It offsets diagnostic worker timestamps by ±2 hours without changing the system clock. Lease authority stays in PostgreSQL. It resumes the worker, waits for recovery and checks every submitted ID and result. Use `--seed 42` to vary worker selection. The 1.2-second run lease is shorter than the 1.6-second tasks. The fault workload allows 20 attempts.
-
-Look for `invalid=0 missing_jobs=0`. Lease expirations can exceed the job count because an unavailable worker may receive additional dispatches before its membership expires. A separate SIGSTOP test forces a stale result even when a random run misses the race. Logs and submitted IDs remain in `.local/demo_*`. The lab stops its private database and prints the retained temporary directory.
+The harness passes `--manifest` to the [checker](docs/checker.md) so missing IDs fail even when counts match. For fault runs, `--expect-rejections` requires a lower-token rejection. A run with no observed stale writes cannot pass that check.
 
 ## Benchmark methodology
 
@@ -157,36 +150,17 @@ Use a local PostgreSQL role with permission to create schemas. Native tests and 
 ```sh
 export DATABASE_URL='host=127.0.0.1 dbname=postgres user=postgres sslmode=disable'
 export TEST_DATABASE_URL="$DATABASE_URL"
-make test
-make demo
+make evidence
+make build
+python3 scripts/verify-evidence.py
+python3 scripts/verify-docs.py
 ```
 
-For manual processes run `./scheduler migrate` first. Set ETCD_ENDPOINTS to the comma-separated etcd endpoints. Run `./scheduler api`, `./scheduler scheduler` and `./scheduler worker` in separate terminals. Use unique NODE_ID values and reachable worker ADVERTISE addresses. LISTEN defaults to :8080 for the API and :9000 for workers. DB_POOL defaults to 4 per process, SLOTS to 32 and LEASE_MS to 5000. Set OTEL_EXPORTER_OTLP_ENDPOINT for OTLP over HTTP. The gRPC sources and generated files live in [rpc](rpc).
+Run verification from a checkout with full Git history. For manual processes run `./scheduler migrate` first. Set ETCD_ENDPOINTS to the comma-separated etcd endpoints. Run `./scheduler api`, `./scheduler scheduler` and `./scheduler worker` in separate terminals. Use unique NODE_ID values and reachable worker ADVERTISE addresses. LISTEN defaults to :8080 for the API and :9000 for workers. DB_POOL defaults to 4 per process, SLOTS to 32 and LEASE_MS to 5000. Set OTEL_EXPORTER_OTLP_ENDPOINT for OTLP over HTTP. The gRPC sources and generated files live in [rpc](rpc).
 
 </details>
 
-<details>
-<summary><strong>Deploy to Kubernetes with kind</strong></summary>
-
-Use a dedicated cluster. The [manifest](deploy/kind.yaml) includes a PostgreSQL volume, ephemeral etcd, a migration Job, API and three replicas per execution role. Compose supplies the full observability stack. The commands below use an isolated kubeconfig and the platform-specific archive tested on Apple Silicon. Use linux/amd64 for x86 hosts.
-
-```sh
-mkdir -p .local
-export KUBECONFIG="$PWD/.local/kubeconfig"
-kind create cluster --name scheduler-lab --wait 90s
-docker compose build api
-docker compose pull postgres etcd
-docker save --platform linux/arm64 local/scheduler:dev postgres:16-alpine quay.io/coreos/etcd:v3.6.5 -o .local/images.tar
-kind load image-archive .local/images.tar --name scheduler-lab
-kubectl --context kind-scheduler-lab apply -f deploy/kind.yaml
-kubectl --context kind-scheduler-lab -n scheduler wait --for=condition=complete job/migrate --timeout=150s
-kubectl --context kind-scheduler-lab -n scheduler rollout status deployment/api
-kubectl --context kind-scheduler-lab -n scheduler port-forward svc/api 18080:8080
-# In another terminal
-python3 scripts/smoke.py http://localhost:18080
-```
-
-</details>
+[Local Kubernetes deployment instructions](docs/kind.md) cover the kind cluster, application image, migration Job and smoke test. This revision was verified with native processes. Compose and kind were not rerun.
 
 ### Scope and trade-offs
 
