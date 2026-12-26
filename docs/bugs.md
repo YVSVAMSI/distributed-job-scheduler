@@ -35,3 +35,7 @@ Both aging tests first selected the newer high-priority job. Giving aged jobs a 
 ## Defensive dependency validation
 
 The creation API normally generates a fresh child ID. With a test trigger inserting a back-edge, submission accepted a cycle. A recursive traversal of candidate parents now checks for the child before writing any dependencies. The transaction rolls back on rejection. Direct database writes outside this API are outside the guard.
+
+## Concurrent submission retries
+
+Concurrent keyed POSTs initially all created distinct definitions. A unique index now serializes competing inserts and the loser reads the original request in a fresh statement snapshot. The duplicate completion test separately verified the existing run-ID uniqueness guard.

@@ -1,10 +1,13 @@
 package main
 
 import (
+	"bytes"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"github.com/lib/pq"
+	"io"
 	"net/http"
 	"time"
 )
@@ -21,7 +24,19 @@ type Job struct {
 	Parents  []string  `json:"depends_on"`
 }
 
+var errKeyConflict = errors.New("idempotency key already used with a different request")
+
 func (s Store) submit(j Job, trace string) (string, error) {
+	id, _, e := s.create(j, trace, "", nil)
+	return id, e
+}
+func (s Store) create(j Job, trace, key string, body []byte) (string, bool, error) {
+	if len(key) > 512 {
+		return "", false, fmt.Errorf("idempotency key too long")
+	}
+	if key == "" {
+		body = nil
+	}
 	if j.Max == 0 {
 		j.Max = 4
 	}
@@ -32,29 +47,29 @@ func (s Store) submit(j Job, trace string) (string, error) {
 		j.Policy = "once"
 	}
 	if len(j.Tenant) == 0 || len(j.Tenant) > 128 || j.Max < 1 || j.Max > 100 || j.Priority < 0 || j.Priority > 9 || j.Payload.Duration < 0 || j.Payload.Duration > 86400000 || len(j.Parents) > 100 {
-		return "", fmt.Errorf("invalid job limits")
+		return "", false, fmt.Errorf("invalid job limits")
 	}
 	tx, e := s.Begin()
 	if e != nil {
-		return "", e
+		return "", false, e
 	}
 	defer tx.Rollback()
 	var now time.Time
 	if e = tx.QueryRow("select clock_timestamp()").Scan(&now); e != nil {
-		return "", e
+		return "", false, e
 	}
 	var next any
 	if j.Cron != "" {
 		if len(j.Parents) > 0 || !j.At.IsZero() || (j.Policy != "skip" && j.Policy != "once" && j.Policy != "catchup") {
-			return "", fmt.Errorf("invalid cron options")
+			return "", false, fmt.Errorf("invalid cron options")
 		}
 		cal, e := parse(j.Cron, j.Zone)
 		if e != nil {
-			return "", e
+			return "", false, e
 		}
 		n := cal.Next(now)
 		if n.IsZero() {
-			return "", fmt.Errorf("no occurrence")
+			return "", false, fmt.Errorf("no occurrence")
 		}
 		next = n
 	} else if j.At.IsZero() {
@@ -62,13 +77,27 @@ func (s Store) submit(j Job, trace string) (string, error) {
 	}
 	raw, _ := json.Marshal(j.Payload)
 	var id string
-	e = tx.QueryRow(`INSERT INTO jobs(tenant,payload,priority,max_attempts,schedule,zone,policy,next_at,trace) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id`, j.Tenant, string(raw), j.Priority, j.Max, j.Cron, j.Zone, j.Policy, next, trace).Scan(&id)
+	e = tx.QueryRow(`INSERT INTO jobs(tenant,payload,priority,max_attempts,schedule,zone,policy,next_at,trace,request_key,request_body)
+ VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,nullif($10,''),$11)
+ ON CONFLICT(tenant,request_key) DO NOTHING RETURNING id`, j.Tenant, string(raw), j.Priority, j.Max, j.Cron, j.Zone, j.Policy, next, trace, key, body).Scan(&id)
+	if e == sql.ErrNoRows && key != "" {
+		// The unique index waits for a competing transaction. This next statement
+		// gets a fresh READ COMMITTED snapshot of the winner.
+		var original []byte
+		if e = tx.QueryRow("SELECT id,request_body FROM jobs WHERE tenant=$1 AND request_key=$2", j.Tenant, key).Scan(&id, &original); e != nil {
+			return "", false, e
+		}
+		if !bytes.Equal(original, body) {
+			return "", false, errKeyConflict
+		}
+		return id, true, nil
+	}
 	if e != nil {
-		return "", e
+		return "", false, e
 	}
 	if j.Cron == "" {
 		if _, e = tx.Exec(enqueue, id, j.At); e != nil {
-			return "", e
+			return "", false, e
 		}
 		if len(j.Parents) > 0 {
 			// Follow all candidate parents before inserting any edge. UNION also
@@ -80,26 +109,26 @@ func (s Store) submit(j Job, trace string) (string, error) {
  SELECT d.parent FROM dependencies d JOIN job_deps p ON d.child=p.id
 ) SELECT EXISTS(SELECT 1 FROM job_deps WHERE id=$2)`, pq.Array(j.Parents), id).Scan(&cyclic)
 			if e != nil {
-				return "", e
+				return "", false, e
 			}
 			if cyclic {
-				return "", fmt.Errorf("dependency cycle")
+				return "", false, fmt.Errorf("dependency cycle")
 			}
 		}
 		for _, parent := range j.Parents {
 			var got string
 			e = tx.QueryRow(`INSERT INTO dependencies SELECT $1,id FROM jobs WHERE id=$2 AND tenant=$3 AND schedule='' AND id<>$1 RETURNING parent`, id, parent, j.Tenant).Scan(&got)
 			if e != nil {
-				return "", fmt.Errorf("invalid dependency: %w", e)
+				return "", false, fmt.Errorf("invalid dependency: %w", e)
 			}
 		}
 		if len(j.Parents) > 0 {
 			if _, e = tx.Exec("UPDATE runs SET state='blocked' WHERE job_id=$1", id); e != nil {
-				return "", e
+				return "", false, e
 			}
 		}
 	}
-	return id, tx.Commit()
+	return id, false, tx.Commit()
 }
 func (s Store) unblock() error {
 	_, e := s.Exec(`WITH ready AS (
@@ -130,26 +159,43 @@ func (s Store) api() *http.ServeMux {
 	m.HandleFunc("GET /metrics", s.metrics)
 	m.HandleFunc("POST /jobs", func(w http.ResponseWriter, r *http.Request) {
 		var j Job
-		dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 65536))
+		raw, e := io.ReadAll(http.MaxBytesReader(w, r.Body, 65536))
+		if e != nil {
+			http.Error(w, e.Error(), 400)
+			return
+		}
+		dec := json.NewDecoder(bytes.NewReader(raw))
 		dec.DisallowUnknownFields()
 		if e := dec.Decode(&j); e != nil {
 			http.Error(w, e.Error(), 400)
 			return
 		}
+		if dec.Decode(new(any)) != io.EOF {
+			http.Error(w, "expected one JSON object", 400)
+			return
+		}
 		parent, end := span("", "submit", 0)
 		defer end()
-		id, e := s.submit(j, parent)
+		id, replay, e := s.create(j, parent, r.Header.Get("Idempotency-Key"), raw)
+		if errors.Is(e, errKeyConflict) {
+			http.Error(w, e.Error(), 409)
+			return
+		}
 		if e != nil {
 			http.Error(w, e.Error(), 400)
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(201)
+		if replay {
+			w.WriteHeader(200)
+		} else {
+			w.WriteHeader(201)
+		}
 		json.NewEncoder(w).Encode(map[string]string{"id": id})
 	})
 	m.HandleFunc("GET /jobs/{id}", func(w http.ResponseWriter, r *http.Request) {
 		var data []byte
-		e := s.QueryRow(`SELECT (to_jsonb(j)-'trace')||jsonb_build_object('runs',coalesce((SELECT jsonb_agg(x) FROM (SELECT r.*,f.result FROM runs r LEFT JOIN effects f ON r.id=f.run_id WHERE job_id=j.id ORDER BY scheduled_for DESC LIMIT 100)x),'[]')) FROM jobs j WHERE id=$1`, r.PathValue("id")).Scan(&data)
+		e := s.QueryRow(`SELECT (to_jsonb(j)-'trace'-'request_key'-'request_body')||jsonb_build_object('runs',coalesce((SELECT jsonb_agg(x) FROM (SELECT r.*,f.result FROM runs r LEFT JOIN effects f ON r.id=f.run_id WHERE job_id=j.id ORDER BY scheduled_for DESC LIMIT 100)x),'[]')) FROM jobs j WHERE id=$1`, r.PathValue("id")).Scan(&data)
 		if e != nil {
 			respond(w, e)
 			return

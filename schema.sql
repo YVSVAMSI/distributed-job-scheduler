@@ -54,3 +54,6 @@ INSERT INTO shard_epochs(shard) SELECT generate_series(0,63) ON CONFLICT DO NOTH
 ALTER TABLE runs ADD COLUMN IF NOT EXISTS shard_epoch bigint NOT NULL DEFAULT 0;
 ALTER TABLE events ADD COLUMN IF NOT EXISTS reason text;
 CREATE INDEX IF NOT EXISTS oldest_ready ON runs(tenant,available,id) INCLUDE(shard) WHERE state='pending';
+ALTER TABLE jobs ADD COLUMN IF NOT EXISTS request_key text;
+ALTER TABLE jobs ADD COLUMN IF NOT EXISTS request_body bytea;
+CREATE UNIQUE INDEX IF NOT EXISTS submission_key ON jobs(tenant,request_key);
