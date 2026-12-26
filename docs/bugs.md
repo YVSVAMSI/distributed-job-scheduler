@@ -27,3 +27,7 @@ TestStaleFailure reproduced a nil error after another attempt reclaimed the run.
 ## A cached shard map outlived reassignment
 
 Run tokens protected results but a previous scheduler could still claim a pending run. The handoff tests hold the old map across a transfer. Epoch checks now fence claims and completion, and stale heartbeats cannot keep invalid work leased indefinitely.
+
+## Priority starvation
+
+Both aging tests first selected the newer high-priority job. Giving aged jobs a separate oldest-first index probe removed that bypass while preserving normal priority for fresh work.

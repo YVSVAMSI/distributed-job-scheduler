@@ -1,16 +1,33 @@
 package main
 
-import "github.com/lib/pq"
+import (
+	"fmt"
+	"github.com/lib/pq"
+	"time"
+)
 
 // Lock tenant and run together. A concurrent poll may skip a busy tenant.
 func (s Store) claimOwned(g grants) (c Claim, err error) {
-	err = s.QueryRow(`
+	window, e := time.ParseDuration(env("AGING_WINDOW", "30s"))
+	if e != nil || window < time.Microsecond {
+		return c, fmt.Errorf("invalid AGING_WINDOW")
+	}
+	err = s.QueryRow(claimSQL, pq.Array(g.shards), s.lease.Milliseconds(), pq.Array(g.epochs), window.Microseconds()).Scan(&c.ID, &c.Token)
+	return
+}
+
+// Every aged row ties the highest priority and predates all fresh rows.
+// Separate ordered probes avoid sorting a tenant's entire queue.
+const claimSQL = `
 WITH held AS (SELECT * FROM unnest($1::int[],$3::bigint[]) AS grants(shard,epoch)), candidate AS MATERIALIZED (
  SELECT t.name,r.id,e.epoch FROM tenants t
  CROSS JOIN LATERAL (
-  SELECT id FROM runs WHERE tenant=t.name AND state='pending' AND available<=now()
-   AND shard=ANY($1)
-  ORDER BY priority DESC,available,id LIMIT 1
+  SELECT coalesce(
+   (SELECT id FROM runs WHERE tenant=t.name AND state='pending' AND shard=ANY($1)
+    AND available<=now()-$4*interval '1 microsecond' ORDER BY available,id LIMIT 1),
+   (SELECT id FROM runs WHERE tenant=t.name AND state='pending' AND shard=ANY($1)
+    AND available<=now() ORDER BY priority DESC,available,id LIMIT 1)
+  ) AS id OFFSET 0
  ) p JOIN runs r ON r.id=p.id AND r.state='pending' AND r.available<=now()
  JOIN held h ON h.shard=r.shard JOIN shard_epochs e ON e.shard=h.shard AND e.epoch=h.epoch
  WHERE t.next_slot<=now()
@@ -21,6 +38,4 @@ WITH held AS (SELECT * FROM unnest($1::int[],$3::bigint[]) AS grants(shard,epoch
 )
 UPDATE runs SET shard_epoch=permit.epoch,fencing_token=fencing_token+1,attempt=attempt+1,state='leased',
 lease_expiry=clock_timestamp()+$2*interval '1 ms' FROM permit
-WHERE runs.id=permit.id AND state='pending' RETURNING runs.id,fencing_token`, pq.Array(g.shards), s.lease.Milliseconds(), pq.Array(g.epochs)).Scan(&c.ID, &c.Token)
-	return
-}
+WHERE runs.id=permit.id AND state='pending' RETURNING runs.id,fencing_token`
