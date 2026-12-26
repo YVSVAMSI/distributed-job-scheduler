@@ -14,3 +14,14 @@ Use a full Git checkout. Run `python3 scripts/verify-docs.py` and `python3 scrip
 | [Chaos pending](CHAOS-PENDING.md) | Requires separate approval. No current process-killing workload is represented by the older summary. |
 
 Each measurement should be reproduced in a separate checkout to preserve the recorded files. Database credentials are excluded. The benchmark checks every submitted ID and result after timing. It tears down its own child processes normally. Timings vary between runs.
+
+## Final verification
+
+[Race and vet output](tests-2d392c5.txt) is pinned to the measured revision. Verify it with `python3 scripts/check-final.py docs/evidence/tests-2d392c5.txt`. This requires a passing result for every current Go test except the explicitly excluded suspension test. The historical full run remains separate. The final evidence commit only updates documentation, logs and verification tooling.
+
+To reproduce on a later commit without adding an untracked file under docs, set TEST_DATABASE_URL and run
+
+```sh
+EVIDENCE_DIR=.local/final GOFLAGS='-skip=^TestZombie$' make evidence
+python3 scripts/check-final.py ".local/final/tests-$(git rev-parse --short HEAD).txt"
+```

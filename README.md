@@ -2,7 +2,7 @@
 
 A Go service that schedules one-time and recurring jobs across a cluster of workers. PostgreSQL rejects writes from expired workers. Schedulers recover unfinished runs while retry budget remains.
 
-[Live handoff](docs/evidence/shard-transfer-live.txt) · [Tests, trace and claim plan](docs/evidence/tests-3493415.txt) · [How to verify the results](docs/evidence/README.md)
+[Live handoff](docs/evidence/shard-transfer-live.txt) · [Tests, trace and claim plan](docs/evidence/tests-2d392c5.txt) · [How to verify the results](docs/evidence/README.md)
 
 [Architecture](#architecture) · [Performance](#performance) · [Quick start](#quick-start) · [Reproduce the failure test](#reproduce-the-failure-test) · [Design decisions](docs/design.md)
 
@@ -17,7 +17,7 @@ A Go service that schedules one-time and recurring jobs across a cluster of work
 
 All four runs completed with zero missing IDs, invalid results or expired leases on [one Apple Silicon Mac](docs/evidence/machine.txt) using zero-duration handlers. See [methodology](#benchmark-methodology) and the [comparison with previous revisions](docs/evidence/REGRESSION-NOTE.md). The p99 measures time to the first worker start.
 
-**Storage probe** · [PostgreSQL output and query plan](docs/evidence/storage.txt) show 10,000,001 rows occupying 2644 MB with indexes. A warm-cache lookup for one pending run amid synthetic history took 0.020 ms. This measures a single lookup. The [full claim plan in the race log](docs/evidence/tests-3493415.txt) includes tenant selection, epoch validation and the guarded update.
+**Storage probe** · [PostgreSQL output and query plan](docs/evidence/storage.txt) show 10,000,001 rows occupying 2644 MB with indexes. A warm-cache lookup for one pending run amid synthetic history took 0.020 ms. This measures a single lookup. The [full claim plan in the race log](docs/evidence/tests-2d392c5.txt) includes tenant selection, epoch validation and the guarded update.
 
 ## Architecture
 
@@ -49,7 +49,7 @@ If a paused worker resumes after another attempt takes over, its token is obsole
 | Traffic spikes | [Tenant rate limits and priority aging](claim.go), bounded worker concurrency, jittered dispatch and backpressure |
 | Retries | Renewable leases, exponential backoff with jitter, a per-job attempt budget and a terminal dead-letter state |
 | Time and dependencies | [Timezone-aware cron](cron.go) handles skipped and repeated local times. Submission checks for cycles. A child waits for all parents to succeed |
-| Observability | An [in-memory exporter](docs/evidence/tests-3493415.txt) verifies the trace across submission, dispatch and execution. [Grafana configuration](deploy/dashboard.json) queries p99 delay, ready queue depth and expired leases |
+| Observability | An [in-memory exporter](docs/evidence/tests-2d392c5.txt) verifies the trace across submission, dispatch and execution. [Grafana configuration](deploy/dashboard.json) queries p99 delay, ready queue depth and expired leases |
 
 **Aging.** Within a tenant and the scheduler’s eligible shards, runs waiting at least `AGING_WINDOW` (default `30s`) tie the highest priority. The oldest eligible aged run wins. This prevents newer arrivals from bypassing it. Queue length, rate limits and available workers still affect start time.
 
@@ -111,7 +111,7 @@ curl -i -X DELETE "http://localhost:8080/jobs/<cron-job-id>"
 | depends_on | Up to 100 UUIDs for existing one-time jobs in the same tenant. All must succeed |
 | payload | Demo handler waits duration_ms (up to a day), fails the first fail_first attempts, then stores text |
 
-GET returns the definition and latest 100 runs. DELETE cancels future and unfinished work. Without an Idempotency-Key header, a new POST creates another definition. A key is scoped to its tenant. For valid submissions, the initial request returns HTTP 201, an identical byte-for-byte replay returns HTTP 200 with the same ID, and a changed body returns HTTP 409. Even whitespace differences count. See the [HTTP contract](docs/evidence/contract.txt), [concurrent request test](idempotency_test.go) and [recorded test output](docs/evidence/tests-3493415.txt). The worker deliberately runs a bounded demonstration handler. To add real handlers, implement them in [dispatch.go](dispatch.go) and preserve the effect contract in [store.go](store.go). Use the run ID as the idempotency key across attempts.
+GET returns the definition and latest 100 runs. DELETE cancels future and unfinished work. Without an Idempotency-Key header, a new POST creates another definition. A key is scoped to its tenant. For valid submissions, the initial request returns HTTP 201, an identical byte-for-byte replay returns HTTP 200 with the same ID, and a changed body returns HTTP 409. Even whitespace differences count. See the [HTTP contract](docs/evidence/contract.txt), [concurrent request test](idempotency_test.go) and [recorded test output](docs/evidence/tests-2d392c5.txt). The worker deliberately runs a bounded demonstration handler. To add real handlers, implement them in [dispatch.go](dispatch.go) and preserve the effect contract in [store.go](store.go). Use the run ID as the idempotency key across attempts.
 
 </details>
 
